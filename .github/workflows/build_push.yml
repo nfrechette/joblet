@@ -1,0 +1,107 @@
+name: build push
+
+on:
+  push:
+    branches:
+      - '**'
+    paths-ignore:
+      - docs/**
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+# Cancel the previous run of a branch when it receives new commits
+# Do not cancel on main and release branches, test each of their commits
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [gcc15, clang23]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -build'
+      - name: Running unit tests (release-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -unit_test'
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        compiler: [gcc15, clang23]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -build'
+      - name: Running unit tests (release-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -unit_test'
+
+  osx-15:
+    runs-on: macos-15
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-arm64)
+        run: python3 make.py -ci -config Release -build
+      - name: Running unit tests (release-arm64)
+        run: python3 make.py -ci -config Release -unit_test
+
+  vs2026:
+    runs-on: windows-2025
+    strategy:
+      matrix:
+        compiler: [vs2026, vs2026-clang]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -build
+      - name: Running unit tests (release-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -unit_test
+
+  android-ndk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-arm64)
+        run: python3 make.py -ci -compiler android -cpu arm64 -config Release -build
+      - name: Verifying joblet::dispatch fast ISA object symbols
+        run: |
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          LLVM_NM="$(find "$NDK_DIR/toolchains/llvm/prebuilt" -name llvm-nm -type f | head -n 1)"
+          FAST_OBJ="build/android/joblet/CMakeFiles/joblet_dispatch_fast.dir/dispatch/dispatch_fast.cpp.o"
+          test -x "$LLVM_NM"
+          test -f "$FAST_OBJ"
+          cmake \
+            -DTOOL_TYPE=NM_ELF \
+            -DTOOL="$LLVM_NM" \
+            -DCONFIG=Release \
+            -DFAST_OBJECTS="$FAST_OBJ" \
+            -P cmake/check_dispatch_symbols.cmake

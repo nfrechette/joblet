@@ -1,0 +1,16 @@
+# Temporary data rules
+build
+.idea
+
+# Local development rules
+*.txt
+*.sh
+*.bat
+
+# The rule above is meant for scratch notes, but it catches every CMakeLists.txt too. Keep them.
+!CMakeLists.txt
+*.pyc
+
+# The MSYS2 runtime writes one of these when its fork emulation fails, which it does
+# intermittently under Git Bash. It is a shell failure and never a joblet one.
+*.stackdump

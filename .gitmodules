@@ -1,0 +1,15 @@
+[submodule "external/catch2"]
+	path = external/catch2
+	url = https://github.com/catchorg/Catch2
+[submodule "external/benchmark"]
+	path = external/benchmark
+	url = https://github.com/google/benchmark
+[submodule "external/work_contract"]
+	path = external/work_contract
+	url = https://github.com/nfrechette/buildingcpp-concurrency
+[submodule "external/buildingcpp_include"]
+	path = external/buildingcpp_include
+	url = https://github.com/nfrechette/buildingcpp-include
+[submodule "external/onetbb"]
+	path = external/onetbb
+	url = https://github.com/uxlfoundation/oneTBB

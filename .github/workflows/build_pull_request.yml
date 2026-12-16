@@ -1,0 +1,217 @@
+name: build pull request
+
+on:
+  pull_request:
+    branches:
+      - '**'
+    paths-ignore:
+      - docs/**
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+# Cancel the previous run of a pull request when it receives new commits
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-resolute:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [gcc14, gcc15, clang22, clang23]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (debug-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu x64 -build'
+      - name: Running unit tests (debug-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu x64 -unit_test'
+      - name: Clean
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean_only'
+      - name: Building (release-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -build'
+      - name: Running unit tests (release-x64)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -unit_test'
+      - name: Clean
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean_only'
+      - name: Building (release-x64 v3)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -isa v3 -build'
+      - name: Running unit tests (release-x64 v3)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -isa v3 -unit_test'
+
+  linux-resolute-arm64:
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        compiler: [gcc14, gcc15, clang22, clang23]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (debug-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu arm64 -build'
+      - name: Running unit tests (debug-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu arm64 -unit_test'
+      - name: Clean
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -clean_only'
+      - name: Building (release-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -build'
+      - name: Running unit tests (release-arm64)
+        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -unit_test'
+
+  linux-sanitizers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        sanitizer: [tsan, asan, ubsan]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      # The runner kernel uses 32 bits of mmap ASLR entropy, which the TSan shadow layout does not
+      # fit. TSan then tries to re-exec with ASLR off, and the Docker seccomp profile refuses the
+      # personality() call, so every test fails at startup. The sysctl is kernel-wide, so the
+      # containers below take it too.
+      - name: Lower ASLR entropy for the sanitizers
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: Building (release-x64 ${{ matrix.sanitizer }})
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler clang23 -config Release -cpu x64 -sanitizer ${{ matrix.sanitizer }} -build'
+      - name: Running unit tests (release-x64 ${{ matrix.sanitizer }})
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler clang23 -config Release -cpu x64 -sanitizer ${{ matrix.sanitizer }} -unit_test'
+      - name: Running GenMC suite natively (${{ matrix.sanitizer }})
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 tests/genmc/run_genmc.py --native --cxx clang++-23 --sanitizer ${{ matrix.sanitizer }}'
+
+  genmc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Pulling GenMC image
+        run: docker pull genmc/genmc
+      - name: Running GenMC RC11 model checks
+        run: python3 tests/genmc/run_genmc.py --docker
+
+  osx-15:
+    runs-on: macos-15
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (debug-arm64)
+        run: python3 make.py -ci -config Debug -build
+      - name: Running unit tests (debug-arm64)
+        run: python3 make.py -ci -config Debug -unit_test
+      - name: Clean
+        run: python3 make.py -ci -clean_only
+      - name: Building (release-arm64)
+        run: python3 make.py -ci -config Release -build
+      - name: Running unit tests (release-arm64)
+        run: python3 make.py -ci -config Release -unit_test
+
+  vs2022:
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        compiler: [vs2022, vs2022-clang]
+        build_config: [Debug, Release]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (${{ matrix.build_config }}-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu x64 -build
+      - name: Running unit tests (${{ matrix.build_config }}-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu x64 -unit_test
+
+  vs2026:
+    runs-on: windows-2025
+    strategy:
+      matrix:
+        compiler: [vs2026, vs2026-clang]
+        build_config: [Debug, Release]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (${{ matrix.build_config }}-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu x64 -build
+      - name: Running unit tests (${{ matrix.build_config }}-x64)
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu x64 -unit_test
+      - name: Clean
+        if: matrix.build_config == 'Release'
+        run: python3 make.py -ci -clean_only
+      - name: Building (Release-x64 v3)
+        if: matrix.build_config == 'Release'
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -isa v3 -build
+      - name: Running unit tests (Release-x64 v3)
+        if: matrix.build_config == 'Release'
+        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -isa v3 -unit_test
+
+  android-ndk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+      - name: Checkout Catch2 submodule
+        run: git submodule update --init external/catch2
+      - name: Building (release-arm64 armv8-a)
+        run: python3 make.py -ci -compiler android -cpu arm64 -config Release -build
+      - name: Verifying joblet::dispatch fast ISA object symbols
+        run: |
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          LLVM_NM="$(find "$NDK_DIR/toolchains/llvm/prebuilt" -name llvm-nm -type f | head -n 1)"
+          FAST_OBJ="build/android/joblet/CMakeFiles/joblet_dispatch_fast.dir/dispatch/dispatch_fast.cpp.o"
+          test -x "$LLVM_NM"
+          test -f "$FAST_OBJ"
+          cmake \
+            -DTOOL_TYPE=NM_ELF \
+            -DTOOL="$LLVM_NM" \
+            -DCONFIG=Release \
+            -DFAST_OBJECTS="$FAST_OBJ" \
+            -P cmake/check_dispatch_symbols.cmake
+      - name: Clean
+        run: python3 make.py -ci -compiler android -clean_only
+      - name: Building (release-arm64 armv8.2-a+rcpc)
+        run: python3 make.py -ci -compiler android -cpu arm64 -android_arch armv8.2-a+rcpc -config Release -build
