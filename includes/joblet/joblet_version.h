@@ -28,10 +28,10 @@
 /// Macros that report the Joblet library version at compile time.
 
 /// The major version of Joblet.
-#define JOBLET_VERSION_MAJOR 0
+#define JOBLET_VERSION_MAJOR 1
 
 /// The minor version of Joblet.
-#define JOBLET_VERSION_MINOR 1
+#define JOBLET_VERSION_MINOR 0
 
 /// The patch version of Joblet.
 #define JOBLET_VERSION_PATCH 0

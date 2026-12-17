@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21...3.25)
-project(joblet-root VERSION 0.1.0 LANGUAGES CXX)
+project(joblet-root VERSION 1.0.0 LANGUAGES CXX)
 
 # Capture top-level status before subdirectories call project(), which resets PROJECT_IS_TOP_LEVEL
 set(JOBLET_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
