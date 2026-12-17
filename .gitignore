@@ -1,5 +1,7 @@
 # Temporary data rules
 build
+docs/api/
+.cache/
 .idea
 
 # Local development rules
@@ -7,8 +9,9 @@ build
 *.sh
 *.bat
 
-# The rule above is meant for scratch notes, but it catches every CMakeLists.txt too. Keep them.
+# The rule above is meant for scratch notes, but it catches CMakeLists.txt and requirements.txt too. Keep them.
 !CMakeLists.txt
+!tools/docs/requirements.txt
 *.pyc
 
 # The MSYS2 runtime writes one of these when its fork emulation fails, which it does

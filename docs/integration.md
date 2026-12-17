@@ -1,6 +1,6 @@
 # Integrate joblet
 
-This document explains how to integrate joblet into an application or engine. The core library is header-only (`joblet::joblet`). An optional compiled target (`joblet::dispatch`) adds load-time multi-ISA dispatch. For API usage, read the [examples](../examples/README.md).
+This document explains how to integrate joblet into an application or engine. The core library is header-only (`joblet::joblet`). An optional compiled target (`joblet::dispatch`) adds load-time multi-ISA dispatch. For API usage, read the [examples](https://github.com/nfrechette/joblet/blob/main/examples/README.md).
 
 ## Add joblet to a project
 
@@ -75,13 +75,13 @@ This repository tests and measures 4 priorities most thoroughly. `tests/sources/
 
 ### Topology and settings
 
-`joblet_tree_settings_t` in `includes/joblet/joblet_tree_settings.h` controls compile-time tree options. To change a default, derive a struct from `joblet_tree_settings_t` and override only the fields you change. Pass your struct as the second template argument of `joblet_tree_t`. See the [`tree_settings` example](../examples/tree_settings/main.cpp).
+`joblet_tree_settings_t` in `includes/joblet/joblet_tree_settings.h` controls compile-time tree options. To change a default, derive a struct from `joblet_tree_settings_t` and override only the fields you change. Pass your struct as the second template argument of `joblet_tree_t`. See the [`tree_settings` example](https://github.com/nfrechette/joblet/blob/main/examples/tree_settings/main.cpp).
 
 The `k_topology` field selects the tree scale:
 
 * `single_subtree`: two levels (leaf and subtree), one subtree, no root masks.
 * `single_domain` (default): three levels, up to 64 subtrees under one root.
-* `multi_domain`: four levels, up to 64 domains of 1 to 64 subtrees each (4096 subtrees total). Use this topology for machines with more than 64 threads or to group subtrees by cache cluster. See the [`tree_of_domains` example](../examples/tree_of_domains/main.cpp).
+* `multi_domain`: four levels, up to 64 domains of 1 to 64 subtrees each (4096 subtrees total). Use this topology for machines with more than 64 threads or to group subtrees by cache cluster. See the [`tree_of_domains` example](https://github.com/nfrechette/joblet/blob/main/examples/tree_of_domains/main.cpp).
 
 ### Worker output buffers
 
@@ -192,7 +192,7 @@ target_link_libraries(my_app PRIVATE joblet::dispatch)
 
 At program load time, `joblet::dispatch` reads CPU features and selects the fastest supported build. It calls `getauxval(AT_HWCAP)` on Linux and Android arm64 to test `HWCAP_ATOMICS` and `HWCAP_LRCPC`, and reads `CPUID` and `XGETBV` on x86-64.
 
-Include `<joblet/joblet_dispatch.h>` instead of `<joblet/joblet_tree.h>`. Use `joblet::joblet_dispatch_tree_t`, `joblet::joblet_dispatch_thread_context_t`, and `joblet::joblet_dispatch_boost_context_t`. See the [`tree_dispatch` example](../examples/tree_dispatch/main.cpp).
+Include `<joblet/joblet_dispatch.h>` instead of `<joblet/joblet_tree.h>`. Use `joblet::joblet_dispatch_tree_t`, `joblet::joblet_dispatch_thread_context_t`, and `joblet::joblet_dispatch_boost_context_t`. See the [`tree_dispatch` example](https://github.com/nfrechette/joblet/blob/main/examples/tree_dispatch/main.cpp).
 
 **Multi-domain support:** Each ISA build also includes a `multi_domain` tree for machines with more than 64 threads. Construct it with an array of domain sizes, such as one domain per cache cluster:
 

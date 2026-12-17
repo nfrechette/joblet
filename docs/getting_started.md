@@ -15,7 +15,7 @@ Fetch the test submodule:
 git submodule update --init external/catch2
 ```
 
-To build benchmarks, also fetch `external/benchmark` (or fetch all submodules for comparison arms; see [external/README.md](../external/README.md)).
+To build benchmarks, also fetch `external/benchmark` (or fetch all submodules for comparison arms; see [external/README.md](https://github.com/nfrechette/joblet/blob/main/external/README.md)).
 
 ## Windows, Linux, and macOS (x64 and ARM64)
 

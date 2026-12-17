@@ -1,0 +1,55 @@
+# Doxygen configuration for the Joblet API reference.
+# Doxygen writes XML only. tools/docs/generate_api_docs.py runs Doxygen from the repository root,
+# then it converts the XML to Markdown for MkDocs.
+
+PROJECT_NAME           = "Joblet"
+OUTPUT_DIRECTORY       = build/docs/doxygen
+QUIET                  = YES
+
+INPUT                  = includes/joblet \
+                         tools/docs/joblet.dox
+FILE_PATTERNS          = *.h *.dox
+RECURSIVE              = NO
+
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+XML_PROGRAMLISTING     = NO
+
+# Only the comments that start with /// are documentation.
+# The //////////// lines of a banner have more than three slashes and Doxygen ignores them.
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXCLUDE_SYMBOLS        = joblet_impl \
+                         JOBLET_IMPL_* \
+                         JOBLET_FORCE_INLINE \
+                         JOBLET_FORCE_NOINLINE \
+                         JOBLET_COLD \
+                         JOBLET_NO_UNIQUE_ADDRESS \
+                         JOBLET_PRAGMA \
+                         JOBLET_FORCE_UNROLL
+
+# Expand compiler attribute macros so Doxygen sees clean C++ declarations.
+# Enable optional diagnostic APIs so the reference documents them as well.
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+SEARCH_INCLUDES        = NO
+PREDEFINED             = JOBLET_FORCE_INLINE=inline \
+                         JOBLET_FORCE_NOINLINE= \
+                         JOBLET_COLD= \
+                         JOBLET_NO_UNIQUE_ADDRESS= \
+                         JOBLET_IMPL_INLINE=inline \
+                         "JOBLET_PRAGMA(x)=" \
+                         "JOBLET_FORCE_UNROLL(count)=" \
+                         JOBLET_CASCADE_STATS \
+                         JOBLET_EVICTION_STATS
+
+# A public symbol without a /// comment stops the build.
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

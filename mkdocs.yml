@@ -1,0 +1,173 @@
+site_name: Joblet
+site_description: A portable, header-only C++20 task scheduler for real-time applications on 64-bit platforms
+site_url: https://nfrechette.github.io/joblet/
+repo_url: https://github.com/nfrechette/joblet
+repo_name: nfrechette/joblet
+edit_uri: ''
+copyright: Copyright (c) 2026 Nicholas Frechette and Joblet contributors
+
+# The pages in docs/api/ are generated: run tools/docs/generate_api_docs.py before mkdocs.
+docs_dir: docs
+site_dir: build/docs/site
+
+theme:
+  name: material
+  logo: images/joblet_logo.jpg
+  favicon: images/joblet_logo.jpg
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Use the dark theme
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Use the light theme
+
+extra:
+  # mike writes one copy of the site for each version, and Material shows a version selector.
+  version:
+    provider: mike
+    default: latest
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+# With --strict, a page that is not in the nav or a link to a page that does not exist stops the build.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: README.md
+  - Guides:
+      - Integration guide: integration.md
+      - Getting started: getting_started.md
+      - Prior art: prior_art.md
+  - API reference:
+      - api/index.md
+      - api/joblet.md
+      - api/joblet_tree.md
+      - api/joblet_tree_settings.md
+      - api/joblet_thread_context.md
+      - api/joblet_boost_context.md
+      - api/joblet_tree_stats.md
+      - api/joblet_priority.md
+      - api/joblet_dispatch.md
+      - api/joblet_utils.md
+      - api/joblet_version.md
+  - Benchmarks:
+      - Methodology: benchmark.md
+      - Platforms:
+          - Apple M1 Max: benchmark_m1_max.md
+          - AMD Zen+: benchmark_zen_plus.md
+      - Measurements:
+          - Calibration: benchmarks/calibration.md
+          - One operation: benchmarks/one_operation.md
+          - Priorities: benchmarks/priorities.md
+          - Starvation: benchmarks/starvation.md
+          - Scaling: benchmarks/scaling.md
+          - Topology: benchmarks/topology.md
+          - Task graph: benchmarks/task_graph.md
+          - Wide graph: benchmarks/wide_graph.md
+          - Fork-join: benchmarks/fork_join.md
+          - Publish groups: benchmarks/publish_groups.md
+          - Latency: benchmarks/latency.md
+          - Fairness: benchmarks/fairness.md
+          - Steal policy: benchmarks/steal_policy.md
+  - Implementation details:
+      - Overview: details/README.md
+      - Masks, memory order, and liveness:
+          - details/work_mask_invariant.md
+          - details/free_mask_invariant.md
+          - details/reservation_memory_order.md
+          - details/miss_and_parking_guarantee.md
+          - details/idle_subtree_mask.md
+      - Topologies:
+          - details/single_subtree_tree.md
+          - details/multi_domain_tree.md
+      - Allocation, batching, overflow, and tags:
+          - details/free_entry_cache.md
+          - details/batch_add.md
+          - details/spill_list.md
+          - details/joblet_tags.md
+      - Starvation defense:
+          - details/boost.md
+          - details/starved_removal.md
+      - Descent, codegen, and stealing:
+          - details/descent_bias.md
+          - details/descent_and_tail_calls.md
+          - details/bulk_steal.md
+          - details/masked_removal.md
+          - details/steal_order_policies.md
+      - Memory layout and API design:
+          - details/cache_line_padding.md
+          - details/object_model_and_registration.md
+          - details/entry_point_inlining.md
+          - details/template_parameters.md
+  - Idea graveyard:
+      - Overview: graveyard/README.md
+      - Work mask deferral:
+          - graveyard/defer_work_mask_clear_variants.md
+          - graveyard/adaptive_deferred_clear.md
+      - Tree and leaf layout:
+          - graveyard/drop_leaf_level.md
+          - graveyard/pack_leaf_entry_bitfields.md
+          - graveyard/byte_per_entry_leaf.md
+          - graveyard/merge_leaf_masks_128bit.md
+          - graveyard/spread_joblet_entries.md
+          - graveyard/colocate_leaf_entries.md
+          - graveyard/shared_subtree_per_cluster.md
+          - graveyard/void_pointers_and_growable_tree.md
+      - Atomics, memory order, and publication:
+          - graveyard/avoid_leaf_atomic_serialization.md
+          - graveyard/lock_bts_btr_reservation.md
+          - graveyard/unified_free_cache_publish.md
+          - graveyard/relaxed_priority_walk_fence.md
+          - graveyard/defer_add_publication.md
+          - graveyard/two_step_removal.md
+      - Priority walk, descent, and removal:
+          - graveyard/prefetch_entry_line_from_bias.md
+          - graveyard/priority_loop_bit_scan.md
+          - graveyard/hoist_descent_mask_loads.md
+          - graveyard/remove_spilled_work_gate.md
+          - graveyard/shorter_removal_tail.md
+          - graveyard/per_priority_branches_root_line.md
+          - graveyard/leaf_lane_stepping_variants.md
+      - Root scan, stealing, and steal policies:
+          - graveyard/single_priority_root_scan.md
+          - graveyard/bulk_steal_tuning_variants.md
+          - graveyard/owner_only_root_bit_clear.md
+          - graveyard/thief_leaves_last_joblet.md
+          - graveyard/steal_policy_rejected_variants.md
+          - graveyard/caller_priority_order_guard.md
+          - graveyard/priority_mask_skip_tiers.md
+      - Codegen, tail calls, and ABI:
+          - graveyard/win64_descent_calling_convention.md
+          - graveyard/musttail_attribute.md
+          - graveyard/win64_register_pressure.md
+      - Boost, starvation, and API boundaries:
+          - graveyard/boost_entries_before_spill.md
+          - graveyard/replace_boost_with_starved_removal.md
+          - graveyard/tick_phase_helper_and_layouts.md
+          - graveyard/per_sleeper_idle_mask.md
+      - Benchmark harness:
+          - graveyard/round_barrier_m1_parking.md
+          - graveyard/m1_chase_5_to_7_threads.md
+          - graveyard/zen_stencil_counters.md

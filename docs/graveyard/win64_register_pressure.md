@@ -4,7 +4,7 @@ Win64 provides only seven volatile general-purpose registers. We tested three so
 
 ## Inline the clear functions into the drain
 
-`TODO.md` once asked whether to inline `clear_work_masks` and the root clear, on the assumption that cold calls did not matter. Although a clear runs rarely, its call forced the drain to allocate a stack frame that every removal paid for.
+An earlier idea was to inline `clear_work_masks` and the root clear, on the assumption that cold calls did not matter. Although a clear runs rarely, its call forced the drain to allocate a stack frame that every removal paid for.
 
 When we inline the clear, we remove the call, but the clear inputs stay live across the locked instruction in the drain. That exceeds the Win64 leaf-function register count. Instead, we moved the clears into tail-called functions so the fast path of the drain has no calls at all; see [descent_and_tail_calls.md](../details/descent_and_tail_calls.md#drain-split).
 

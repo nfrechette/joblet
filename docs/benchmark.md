@@ -4,7 +4,7 @@ This document defines the rules and methodology for the joblet tree benchmarks a
 
 **This document holds no measurements of its own.** It defines how to read every table: what each cell represents, which statistic each column reports, and how each comparison arm builds and runs.
 
-**The measurements live in [benchmarks/](benchmarks/), one document per group of questions.** Each question states its result and method once. It then provides one subsection per machine (with the tables, the commands to regenerate them, and machine-specific conclusions) and one "Both machines" subsection that compares the conclusions rather than the raw numbers. Read the documents in this order, which is also the order `bench/regen.py` uses:
+**The measurements live in [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks), one document per group of questions.** Each question states its result and method once. It then provides one subsection per machine (with the tables, the commands to regenerate them, and machine-specific conclusions) and one "Both machines" subsection that compares the conclusions rather than the raw numbers. Read the documents in this order, which is also the order `bench/regen.py` uses:
 
 | document | questions |
 |---|---|
@@ -89,7 +89,7 @@ Watch out for one build trap: running `make.py` without `-bench` omits the bench
 
 ## Comparing across machines
 
-**Cross-machine comparisons live in the question documents beside the tables they cite.** Each question in [benchmarks/](benchmarks/) ends with a "Both machines" subsection that states which conclusions hold on both machines and which do not. **Every cited number links directly to the machine subsection above it.** Because these summaries are hand-written rather than regenerated, the direct links make stale citations obvious.
+**Cross-machine comparisons live in the question documents beside the tables they cite.** Each question in [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks) ends with a "Both machines" subsection that states which conclusions hold on both machines and which do not. **Every cited number links directly to the machine subsection above it.** Because these summaries are hand-written rather than regenerated, the direct links make stale citations obvious.
 
 **Read "Both machines" to see whether a conclusion survives different hardware, not as a race between machines.** The two machines differ in core count, cache line size, SMT, and memory topology, so raw ratios between them isolate no single factor.
 

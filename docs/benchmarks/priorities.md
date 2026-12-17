@@ -418,7 +418,7 @@ under sustained higher-priority load.
 
 **To remove this convoy, the library would have to relax strict priority order** -- for example,
 bounded unfairness so a thread with local lower-priority work does not abandon it when other
-threads already chase higher-priority work. No item in `TODO.md` proposes that change today. These
+threads already chase higher-priority work. These
 rows provide the baseline for any future experiment.
 
 ### Both machines: mixed workload
@@ -614,7 +614,7 @@ The priority layout uses `realtime`, `high`, a high and normal tier per phase, `
 requiring `4 + 2P` priorities for P phases. While a phase is active, all earlier phases are empty,
 so its two tiers hold the highest active priority and the next phase follows. The caller owns the
 phase-to-priority map. `examples/tick_phases` shows the caller pattern, and
-[its section of the examples README](../../examples/README.md#tick_phases) lists the rules.
+[its section of the examples README](https://github.com/nfrechette/joblet/blob/main/examples/README.md#tick_phases) lists the rules.
 Rejected designs live in
 [the graveyard](../graveyard/tick_phase_helper_and_layouts.md).
 

@@ -2,6 +2,12 @@
   <img src="./docs/images/joblet_banner.jpg" alt="Joblet" width="720" />
 </p>
 
+[![CLA assistant](https://cla-assistant.io/readme/badge/nfrechette/joblet)](https://cla-assistant.io/nfrechette/joblet)
+[![Build status](https://github.com/nfrechette/joblet/actions/workflows/build_push.yml/badge.svg)](https://github.com/nfrechette/joblet/actions/workflows/build_push.yml)
+[![GitHub release](https://img.shields.io/github/release/nfrechette/joblet.svg)](https://github.com/nfrechette/joblet/releases)
+[![Documentation](https://img.shields.io/badge/docs-API%20reference-blue)](https://nfrechette.github.io/joblet/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://raw.githubusercontent.com/nfrechette/joblet/main/LICENSE)
+
 # Joblet Framework
 
 Joblet is a portable, header-only **C++20** task scheduler for real-time applications on **64-bit platforms**. It uses standard C++ atomics with no OS scheduler dependency and no external runtime dependencies.
@@ -20,6 +26,7 @@ Joblet follows five design rules for easy integration into game engines and real
 
 ## Documentation
 
+* [Documentation site](https://nfrechette.github.io/joblet/) -- Browsable guides, benchmarks, implementation details, and generated API reference.
 * [Integration guide](./docs/integration.md) -- CMake setup, `JOBLET_EXTERN_TEMPLATE`, priority counts, worker buffer layout, target ISA flags, and `joblet::dispatch`.
 * [Getting started](./docs/getting_started.md) -- Local build setup, unit tests, sanitizers, GenMC model checks, benchmarks, Android, and iOS.
 * [Examples](./examples/README.md) -- 13 single-file runnable examples from basic single-threaded dispatch to worker pools, idle wake, boost heartbeats, and multi-domain trees.
