@@ -832,6 +832,11 @@ def do_run_bench(build_dir, args):
 		sys.exit(1)
 
 if __name__ == "__main__":
+	# When the output goes to a pipe (for example on CI), Python keeps its output in a buffer.
+	# Write each line immediately: our messages then come before the output of the commands that we run.
+	if hasattr(sys.stdout, 'reconfigure'):
+		sys.stdout.reconfigure(line_buffering=True)
+
 	args = parse_argv()
 
 	# An iOS or Android build goes to a directory of its own inside build/. It uses another generator
