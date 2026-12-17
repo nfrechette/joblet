@@ -443,7 +443,7 @@ read this table against itself only.
 bench/report.py --filter '^bm_(domain_graph/.*shape:(1|3)/|tbb_q_graph_dag/queues:per_thread/threads:(16|32)/shape:(1|3)/)' --cols threads,queues --metrics traversal_us,miss_pct --rounds 3 --markdown
 ```
 
-**One domain per CCX cuts `stencil` by 17.6% to 35.8% and `random` by 16.7% to 20.7%** against `single_domain` (and by 17.7% to 30.0% and 15.7% to 19.3% against `single_domain_grouped`). At 16 threads, both default arms use the same order and stay within 2.4%. At weight 0, the per-node gain is 3.59ns (`stencil`, 16t), 6.86ns (`stencil`, 32t), 11.6ns (`random`, 16t), and 9.95ns (`random`, 32t). The `TODO.md` bound from avoided shared-root writes is 2.38ns, 3.72ns, 5.92ns, and 6.60ns for those four cells. Thus domains save more than root writes alone; one likely source is scan order, because a domain scan wraps inside its own CCX before it crosses to another CCX.
+**One domain per CCX cuts `stencil` by 17.6% to 35.8% and `random` by 16.7% to 20.7%** against `single_domain` (and by 17.7% to 30.0% and 15.7% to 19.3% against `single_domain_grouped`). At 16 threads, both default arms use the same order and stay within 2.4%. At weight 0, the per-node gain is 3.59ns (`stencil`, 16t), 6.86ns (`stencil`, 32t), 11.6ns (`random`, 16t), and 9.95ns (`random`, 32t). The bound from avoided shared-root writes is 2.38ns, 3.72ns, 5.92ns, and 6.60ns for those four cells. Thus domains save more than root writes alone; one likely source is scan order, because a domain scan wraps inside its own CCX before it crosses to another CCX.
 
 **The extra level costs up to 6.1% at 16 threads and 22.8% to 26.3% at 32 threads**, measured by `multi_one_domain` against `single_domain_grouped` on `stencil` and `random` at both weights. One domain puts every cascade on two shared lines (domain mask and top mask) instead of one, so contention grows with thread count.
 
@@ -457,7 +457,7 @@ bench/report.py --filter '^bm_(domain_graph/.*shape:(1|3)/|tbb_q_graph_dag/queue
 
 ### Both machines: domains
 
-[Zen+](#zen-domains) pins workers to CCXs, where `multi_ccx` cuts `stencil` by 17.6% to 35.8% and beats the per-thread queue. macOS does not pin threads to clusters on [the M1 Max](#m1-max-domains), so `multi_ccx` stays close to `single_domain` on `independent` and `random` and gains mainly on `stencil` at weight 64; see `TODO.md`.
+[Zen+](#zen-domains) pins workers to CCXs, where `multi_ccx` cuts `stencil` by 17.6% to 35.8% and beats the per-thread queue. macOS does not pin threads to clusters on [the M1 Max](#m1-max-domains), so `multi_ccx` stays close to `single_domain` on `independent` and `random` and gains mainly on `stencil` at weight 64.
 
 ## When a few workers share one subtree
 

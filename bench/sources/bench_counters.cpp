@@ -585,7 +585,7 @@ BENCHMARK(bm_counters_local)->Apply(register_counter_sweep);
 //////////////////////////////////////////////////////////////////////////
 
 // Counter arm of bm_scaling_aliased (fewer subtrees than threads). Reveals cache-line traffic
-// between release-cache arms under default and contention event sets (see TODO.md).
+// between release-cache arms under default and contention event sets.
 static void bm_counters_aliased(benchmark::State& state)
 {
 	const uint32_t num_subtrees = uint32_t(state.range(0));

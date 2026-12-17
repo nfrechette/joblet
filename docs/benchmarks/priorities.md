@@ -418,7 +418,7 @@ under sustained higher-priority load.
 
 **To remove this convoy, the library would have to relax strict priority order** -- for example,
 bounded unfairness so a thread with local lower-priority work does not abandon it when other
-threads already chase higher-priority work. No item in `TODO.md` proposes that change today. These
+threads already chase higher-priority work. These
 rows provide the baseline for any future experiment.
 
 ### Both machines: mixed workload
