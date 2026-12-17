@@ -71,6 +71,7 @@ nav:
       - api/joblet_priority.md
       - api/joblet_dispatch.md
       - api/joblet_utils.md
+      - api/joblet_version.md
   - Benchmarks:
       - Methodology: benchmark.md
       - Platforms:

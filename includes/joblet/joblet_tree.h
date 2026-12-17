@@ -31,6 +31,7 @@
 #include "joblet/joblet_tree_settings.h"
 #include "joblet/joblet_tree_stats.h"
 #include "joblet/joblet_utils.h"
+#include "joblet/joblet_version.h"
 
 #include <atomic>
 #include <bit>
