@@ -20,6 +20,7 @@ Joblet follows five design rules for easy integration into game engines and real
 
 ## Documentation
 
+* [Documentation site](https://nfrechette.github.io/joblet/) -- Browsable guides, benchmarks, implementation details, and generated API reference.
 * [Integration guide](./docs/integration.md) -- CMake setup, `JOBLET_EXTERN_TEMPLATE`, priority counts, worker buffer layout, target ISA flags, and `joblet::dispatch`.
 * [Getting started](./docs/getting_started.md) -- Local build setup, unit tests, sanitizers, GenMC model checks, benchmarks, Android, and iOS.
 * [Examples](./examples/README.md) -- 13 single-file runnable examples from basic single-threaded dispatch to worker pools, idle wake, boost heartbeats, and multi-domain trees.

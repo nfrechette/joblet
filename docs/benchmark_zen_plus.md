@@ -4,7 +4,7 @@
 <!-- isa-match: v3 -->  <!-- Every table below was measured at x86-64-v3. See benchmark.md. -->
 <!-- sentinel: bench/report.py --filter 'bm_tbb_q_graph_dag/queues:(shared|per_thread)/threads:32/shape:(0|1)/weight:0/' --cols shape --metrics traversal_us -->
 
-This document describes the AMD Zen+ test machine and how its hardware affects benchmark results. The measurement tables live in the question documents under [benchmarks/](benchmarks/) inside the Zen+ subsections; see [the index at the end](#where-the-tables-are). **Read [benchmark.md](benchmark.md) for the rules on statistics, `~` markers, footnote markers, and arm builds.** The other platform document is [benchmark_m1_max.md](benchmark_m1_max.md).
+This document describes the AMD Zen+ test machine and how its hardware affects benchmark results. The measurement tables live in the question documents under [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks) inside the Zen+ subsections; see [the index at the end](#where-the-tables-are). **Read [benchmark.md](benchmark.md) for the rules on statistics, `~` markers, footnote markers, and arm builds.** The other platform document is [benchmark_m1_max.md](benchmark_m1_max.md).
 
 All numbers were measured on Windows 11 with clang-cl 22.1 using the library's default 128-byte padding floor; see [cache_line_padding.md](details/cache_line_padding.md). **One `bench/regen.py` pass generated this machine's tables:** 83 commands in 180 minutes on 2026-12-10 with no system sleep. Cascade counter tables come from an earlier `-cascade_stats` build, and uProf tables are collected externally (each notes its source). `bm_priority_starved` was removed when starved promotion moved into `pop`.
 
@@ -170,4 +170,4 @@ Because atomics cost ~6.5ns here, the arm with fewer atomics usually wins, and W
 
 ## Where the tables are
 
-**This document describes the Zen+ hardware; all measurement tables live in [benchmarks/](benchmarks/)**, grouped by question. See the index table in [benchmark.md](benchmark.md) for the full list of question documents.
+**This document describes the Zen+ hardware; all measurement tables live in [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks)**, grouped by question. See the index table in [benchmark.md](benchmark.md) for the full list of question documents.

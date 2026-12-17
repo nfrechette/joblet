@@ -315,9 +315,11 @@ python3 make.py -compiler android -bench -build -unit_test -run_bench '-bench_fi
 
 Warnings are errors everywhere (`-Wall -Wextra -Wshadow -Werror`, `/WX`), so an unused variable fails the build.
 
+The browsable documentation site uses Doxygen 1.18 (on the `PATH`) and MkDocs (`pip install -r tools/docs/requirements.txt`). `requirements.txt` is a lock file with hashes: to change a dependency, edit `tools/docs/requirements.in` and run the `uv pip compile` command in it. Run `python3 tools/docs/generate_api_docs.py` to write the API reference pages to `docs/api/`, then run `mkdocs build --strict` or `mkdocs serve`. Doxygen stops with an error when public API has no `///` comment. `.github/workflows/docs.yml` deploys the site to GitHub Pages for `main` and for each release tag `vX.Y.Z`.
+
 ## Comments
 
-All public API should have comments.
+All public API should have comments. Put public API comments in `///` lines directly above the class, struct, enum, function, constant, typedef, or macro (or `///<` after an enumerator or field). Doxygen reads only `///` comments to build the API reference; use `//` for implementation details.
 
 When adding comments, focus on WHY a code does what it does, and what its purpose is. Do not repeat details that are evident from reading the API.
 For example, do not list member variables and functions in the class / struct comments.

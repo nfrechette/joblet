@@ -52,14 +52,14 @@
 
 namespace joblet
 {
-	// Bitmask returned by both add overloads when k_idle_wake is true.
-	// Each set bit marks a subtree (or domain in multi_domain) with no awake worker.
-	//
-	// Uses an unscoped enum over uint64_t instead of a class so it returns in a register on
-	// every ABI. On Microsoft x64, a class return value passes through memory, which adds a
-	// stack frame to add and breaks tail calls (see joblet_ptr_t in joblet.h). An enum stays
-	// a scalar integer, attaches [[nodiscard]] only when k_idle_wake is true, and converts
-	// implicitly to uint64_t.
+	/// Bitmask returned by both add overloads when k_idle_wake is true.
+	/// Each set bit marks a subtree (or domain in multi_domain) with no awake worker.
+	///
+	/// Uses an unscoped enum over uint64_t instead of a class so it returns in a register on
+	/// every ABI. On Microsoft x64, a class return value passes through memory, which adds a
+	/// stack frame to add and breaks tail calls (see joblet_ptr_t in joblet.h). An enum stays
+	/// a scalar integer, attaches [[nodiscard]] only when k_idle_wake is true, and converts
+	/// implicitly to uint64_t.
 	enum [[nodiscard("wake an idle worker when the mask is not 0")]] joblet_idle_mask_t : uint64_t
 	{
 	};
@@ -87,46 +87,46 @@ namespace joblet
 	template<uint32_t num_priorities>
 	struct joblet_domain_t;
 
-	// Concurrent, strict-priority work tree.
-	// Callers add joblets with a priority in [0, num_priorities), where 0 is the highest
-	// priority, and workers remove joblets highest priority first.
-	//
-	// Both num_priorities and settings_t are part of the type, so contexts match their tree
-	// at compile time and one program can hold trees with different settings.
-	// See joblet_priority_t for optional names on a 4-priority tree, and joblet_tree_settings_t
-	// for compile-time options.
-	//
-	// Each registered thread owns a home subtree that it adds to and drains first, then steals
-	// from other subtrees when its own subtree is empty. Construct a tree directly or place it
-	// in caller-owned memory with make(), then bind one joblet_thread_context_t per worker.
-	// add() never fails for lack of room; try_remove() is best effort.
-	//
-	// Priority order is strict by default, so continuous high-priority work can starve lower
-	// priorities. Use boost_n() from a heartbeat thread or set k_starved_removal_period to
-	// bound that wait.
-	//
-	// Non-copyable and non-movable because bound contexts hold this tree's address.
-	// Aligned to k_false_sharing_size. Flush or destroy every context before you destroy the tree.
+	/// Concurrent, strict-priority work tree.
+	/// Callers add joblets with a priority in [0, num_priorities), where 0 is the highest
+	/// priority, and workers remove joblets highest priority first.
+	///
+	/// Both num_priorities and settings_t are part of the type, so contexts match their tree
+	/// at compile time and one program can hold trees with different settings.
+	/// See joblet_priority_t for optional names on a 4-priority tree, and joblet_tree_settings_t
+	/// for compile-time options.
+	///
+	/// Each registered thread owns a home subtree that it adds to and drains first, then steals
+	/// from other subtrees when its own subtree is empty. Construct a tree directly or place it
+	/// in caller-owned memory with make(), then bind one joblet_thread_context_t per worker.
+	/// add() never fails for lack of room; try_remove() is best effort.
+	///
+	/// Priority order is strict by default, so continuous high-priority work can starve lower
+	/// priorities. Use boost_n() from a heartbeat thread or set k_starved_removal_period to
+	/// bound that wait.
+	///
+	/// Non-copyable and non-movable because bound contexts hold this tree's address.
+	/// Aligned to k_false_sharing_size. Flush or destroy every context before you destroy the tree.
 	template<uint32_t num_priorities, class settings_t>
 	class alignas(k_false_sharing_size) joblet_tree_t
 	{
 	public:
-		// Compile-time settings type for this tree.
+		/// Compile-time settings type for this tree.
 		using settings_type = settings_t;
 
-		// Number of priority levels in this tree. Valid priorities are in [0, k_num_priorities).
+		/// Number of priority levels in this tree. Valid priorities are in [0, k_num_priorities).
 		static constexpr uint32_t k_num_priorities = num_priorities;
 
-		// Maximum priority count supported by any tree (see joblet_impl::k_max_priorities).
+		/// Maximum priority count supported by any tree (see joblet_impl::k_max_priorities).
 		static constexpr uint32_t k_max_priorities = joblet_impl::k_max_priorities;
 
-		// Priority mask with one bit set for every priority in this tree (bit N is priority N).
+		/// Priority mask with one bit set for every priority in this tree (bit N is priority N).
 		static constexpr uint32_t k_all_priorities_mask = (1U << num_priorities) - 1;
 
-		// Steal mask with every bit set (bit N is subtree N, or domain N in multi_domain).
+		/// Steal mask with every bit set (bit N is subtree N, or domain N in multi_domain).
 		static constexpr uint64_t k_all_subtrees_mask = ~0ULL;
 
-		// Alias of k_all_subtrees_mask for multi_domain callers.
+		/// Alias of k_all_subtrees_mask for multi_domain callers.
 		static constexpr uint64_t k_all_domains_mask = ~0ULL;
 
 		static_assert(k_num_priorities >= 1, "a tree needs at least one priority");
@@ -136,51 +136,61 @@ namespace joblet
 		static_assert(settings_t::k_starved_removal_period == 0 || k_num_priorities > joblet_impl::k_first_boosted_priority,
 			"a tree of one or two priorities has no priority to serve below priority 1, see k_starved_removal_period");
 
-		// Context and stats types matched to this tree's template arguments.
+		/// Thread context type matched to this tree's template arguments.
 		using thread_context_t = joblet_thread_context_t<num_priorities, settings_t>;
+
+		/// Boost context type matched to this tree's template arguments.
 		using boost_context_t = joblet_boost_context_t<num_priorities, settings_t>;
+
+		/// Tree stats type matched to this tree's priority count.
 		using tree_stats_t = joblet_tree_stats_t<num_priorities>;
 
-		// Joblet parameter and handle types; switch to joblet_ptr_t when k_joblet_tags is true.
+		/// Joblet parameter type for single add(); switches to joblet_ptr_t when k_joblet_tags is true.
 		using joblet_arg_t = joblet_impl::joblet_arg_for_t<settings_t>;
+
+		/// Joblet handle type for batch add() and try_remove(); switches to joblet_ptr_t when k_joblet_tags is true.
 		using joblet_handle_t = joblet_impl::joblet_handle_for_t<settings_t>;
 
-		// Return type of add(): void by default, or joblet_idle_mask_t when k_idle_wake is true.
+		/// Return type of add(): void by default, or joblet_idle_mask_t when k_idle_wake is true.
 		using add_result_t = joblet_impl::add_result_for_t<settings_t>;
 
-		// Sentinel returned by claim_idle_worker() when another thread claims every idle bit first.
+		/// Sentinel returned by claim_idle_worker() when another thread claims every idle bit first.
 		static constexpr uint32_t k_no_idle_worker = ~0U;
 
 		static_assert(!settings_t::k_joblet_tags || alignof(joblet_t) > k_joblet_max_tag,
 			"a tag rides in the low bits of a joblet's address, so a joblet has to leave three of them clear");
 
-		// Leaf count per subtree and slot count per leaf from settings_t (each a power of 2 in [1, 64]).
+		/// Leaf count per subtree from settings_t (a power of 2 in [1, 64]).
 		static constexpr uint32_t k_num_leaf_nodes_per_subtree = settings_t::k_num_leaf_nodes_per_subtree;
+
+		/// Joblet slot count per leaf from settings_t (a power of 2 in [1, 64]).
 		static constexpr uint32_t k_num_joblets_per_leaf_node = settings_t::k_num_joblets_per_leaf_node;
 
-		// Resident joblet capacity per subtree before it borrows, evicts, or spills onto intrusive lists.
+		/// Resident joblet capacity per subtree before it borrows, evicts, or spills onto intrusive lists.
 		static constexpr uint32_t k_num_joblets_per_subtree = k_num_leaf_nodes_per_subtree * k_num_joblets_per_leaf_node;
 
-		// Maximum subtree count for this topology (1 for single_subtree, 64 for single_domain, 4096 for multi_domain).
-		// Extra worker threads share subtrees via aliasing.
+		/// Maximum subtree count for this topology (1 for single_subtree, 64 for single_domain, 4096 for multi_domain).
+		/// Extra worker threads share subtrees via aliasing.
 		static constexpr uint32_t k_max_subtrees = joblet_impl::k_is_single_subtree<settings_t> ? 1
 			: (joblet_impl::k_is_multi_domain<settings_t> ? 4096 : 64);
 
-		// Maximum domain count and maximum subtrees per domain (one 64-bit mask per level).
+		/// Maximum domain count for this topology (64 for multi_domain, 1 otherwise).
 		static constexpr uint32_t k_max_domains = joblet_impl::k_is_multi_domain<settings_t> ? 64 : 1;
+
+		/// Maximum subtrees per domain (one 64-bit mask per level).
 		static constexpr uint32_t k_max_subtrees_per_domain = 64;
 
-		// Number of free entries a context reserves per cache refill.
-		// Takes a small run rather than a whole leaf so refill does not immediately mark the leaf full.
-		// Removals into the anchored leaf can grow the cache up to k_num_joblets_per_leaf_node.
+		/// Number of free entries a context reserves per cache refill.
+		/// Takes a small run rather than a whole leaf so refill does not immediately mark the leaf full.
+		/// Removals into the anchored leaf can grow the cache up to k_num_joblets_per_leaf_node.
 		static constexpr uint32_t k_num_cached_free_entries = 8;
 
-		// Required alignment for buffers passed to make().
+		/// Required alignment for buffers passed to make().
 		static constexpr size_t k_buffer_alignment = k_false_sharing_size;
 
-		// Returns the total byte size that make() needs for a tree with num_subtrees subtrees.
-		// constexpr so callers can size static buffers. Defined in-class so MSVC does not emit
-		// C4506 when an extern template consumer calls it at run time.
+		/// Returns the total byte size that make() needs for a tree with num_subtrees subtrees.
+		/// constexpr so callers can size static buffers. Defined in-class so MSVC does not emit
+		/// C4506 when an extern template consumer calls it at run time.
 		static constexpr size_t calculate_size(uint32_t num_subtrees)
 		{
 			// Class alignment guarantees the payload starts on a cache-line boundary.
@@ -189,8 +199,8 @@ namespace joblet
 			return sizeof(joblet_tree_t) + calculate_payload_size(num_subtrees);
 		}
 
-		// Returns the total byte size that make() needs for a multi_domain tree with domain_sizes.
-		// An invalid domain layout returns sizeof(joblet_tree_t) alone.
+		/// Returns the total byte size that make() needs for a multi_domain tree with domain_sizes.
+		/// An invalid domain layout returns sizeof(joblet_tree_t) alone.
 		static constexpr size_t calculate_size(const uint32_t* domain_sizes, uint32_t num_domains)
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
@@ -201,50 +211,50 @@ namespace joblet
 			return sizeof(joblet_tree_t) + (num_subtrees != 0 ? calculate_domain_payload_size(num_domains, num_subtrees) : 0);
 		}
 
-		// Constructs a tree and its payload in a caller-owned buffer without heap allocation.
-		// Returns nullptr and leaves buffer unchanged if alignment < k_buffer_alignment or
-		// buffer_size < calculate_size(num_subtrees). num_subtrees == 0 creates an invalid tree.
-		// Call destroy() (not delete) before you free buffer.
+		/// Constructs a tree and its payload in a caller-owned buffer without heap allocation.
+		/// Returns nullptr and leaves buffer unchanged if alignment < k_buffer_alignment or
+		/// buffer_size < calculate_size(num_subtrees). num_subtrees == 0 creates an invalid tree.
+		/// Call destroy() (not delete) before you free buffer.
 		static joblet_tree_t* make(void* buffer, size_t buffer_size, uint32_t num_subtrees);
 
-		// Constructs a multi_domain tree with explicit domain_sizes in a caller-owned buffer.
-		// Uses the same alignment, size (calculate_size(domain_sizes, num_domains)), and destroy() rules.
+		/// Constructs a multi_domain tree with explicit domain_sizes in a caller-owned buffer.
+		/// Uses the same alignment, size (calculate_size(domain_sizes, num_domains)), and destroy() rules.
 		static joblet_tree_t* make(void* buffer, size_t buffer_size, const uint32_t* domain_sizes, uint32_t num_domains)
 			requires (joblet_impl::k_is_multi_domain<settings_t>);
 
-		// Destroys a tree created by make() and does not free its buffer. Does nothing for nullptr.
+		/// Destroys a tree created by make() and does not free its buffer. Does nothing for nullptr.
 		static void destroy(joblet_tree_t* tree);
 
-		// Constructs a tree and allocates its payload in one aligned global operator new call.
-		// On allocation failure, num_subtrees == 0, or num_subtrees > k_max_subtrees, the tree
-		// has no subtrees and is_valid() returns false (no exception is thrown).
-		// In multi_domain, subtrees group into domains of 64 with any remainder in the last domain.
+		/// Constructs a tree and allocates its payload in one aligned global operator new call.
+		/// On allocation failure, num_subtrees == 0, or num_subtrees > k_max_subtrees, the tree
+		/// has no subtrees and is_valid() returns false (no exception is thrown).
+		/// In multi_domain, subtrees group into domains of 64 with any remainder in the last domain.
 		explicit joblet_tree_t(uint32_t num_subtrees);
 
-		// Constructs a multi_domain tree with num_domains domains of domain_sizes[N] subtrees each.
-		// Subtrees in each domain occupy consecutive flat indices so callers can map domains to
-		// CCXs, NUMA nodes, or core clusters. num_domains must be in [1, k_max_domains] and each
-		// size in [1, k_max_subtrees_per_domain], otherwise is_valid() returns false.
+		/// Constructs a multi_domain tree with num_domains domains of domain_sizes[N] subtrees each.
+		/// Subtrees in each domain occupy consecutive flat indices so callers can map domains to
+		/// CCXs, NUMA nodes, or core clusters. num_domains must be in [1, k_max_domains] and each
+		/// size in [1, k_max_subtrees_per_domain], otherwise is_valid() returns false.
 		joblet_tree_t(const uint32_t* domain_sizes, uint32_t num_domains)
 			requires (joblet_impl::k_is_multi_domain<settings_t>);
 
 		joblet_tree_t(const joblet_tree_t&) = delete;
 		joblet_tree_t& operator=(const joblet_tree_t&) = delete;
 
-		// Frees the payload allocated by the constructor; frees nothing for a tree built by make().
+		/// Frees the payload allocated by the constructor; frees nothing for a tree built by make().
 		~joblet_tree_t();
 
-		// Returns true if the tree holds at least one subtree and can accept contexts and work.
+		/// Returns true if the tree holds at least one subtree and can accept contexts and work.
 		bool is_valid() const { return m_num_subtrees != 0; }
 
-		// Returns the number of domains in a multi_domain tree, or 0 if the tree is invalid.
+		/// Returns the number of domains in a multi_domain tree, or 0 if the tree is invalid.
 		uint32_t get_num_domains() const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
 			return m_domain_tables.num_domains;
 		}
 
-		// Returns the number of subtrees in domain_index.
+		/// Returns the number of subtrees in domain_index.
 		uint32_t get_domain_size(uint32_t domain_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
@@ -256,7 +266,7 @@ namespace joblet
 			return end_subtree_index - m_domain_tables.domain_first_subtree[domain_index];
 		}
 
-		// Converts a (domain_index, local_index) pair into a flat subtree index.
+		/// Converts a (domain_index, local_index) pair into a flat subtree index.
 		uint32_t subtree_index_of(uint32_t domain_index, uint32_t local_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
@@ -266,7 +276,7 @@ namespace joblet
 			return m_domain_tables.domain_first_subtree[domain_index] + local_index;
 		}
 
-		// Returns the domain index that owns subtree_index.
+		/// Returns the domain index that owns subtree_index.
 		uint32_t domain_index_of(uint32_t subtree_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
@@ -278,106 +288,108 @@ namespace joblet
 		// Entry points (add, try_remove, boost_n) carry no noinline attribute so the caller's
 		// compiler chooses whether to inline them. See docs/details/entry_point_inlining.md.
 
-		// Adds one joblet at priority (must be < k_num_priorities; 0 is highest; asserted only).
-		// Never fails for lack of room: when all entries are full, the tree parks extra joblets
-		// on intrusive spill lists and seats them as entries free up. Spilled joblets at equal
-		// priority have no FIFO guarantee, but removals drain them until the lists are empty.
-		//
-		// An unbound or foreign context traps when k_validate_context is true, and asserts in
-		// debug (undefined behavior in release) when false.
-		// With k_idle_wake, returns the idle mask read after publish; pass non-zero masks to
-		// claim_idle_worker().
+		/// Adds one joblet at priority (must be < k_num_priorities; 0 is highest; asserted only).
+		/// Never fails for lack of room: when all entries are full, the tree parks extra joblets
+		/// on intrusive spill lists and seats them as entries free up. Spilled joblets at equal
+		/// priority have no FIFO guarantee, but removals drain them until the lists are empty.
+		///
+		/// An unbound or foreign context traps when k_validate_context is true, and asserts in
+		/// debug (undefined behavior in release) when false.
+		/// With k_idle_wake, returns the idle mask read after publish; pass non-zero masks to
+		/// claim_idle_worker().
 		add_result_t add(thread_context_t& context, joblet_arg_t joblet, uint32_t priority);
 
-		// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
-		// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses.
-		// The full barriers in announce_idle() and add() prevent lost wakes.
+		/// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
+		/// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses.
+		/// The full barriers in announce_idle() and add() prevent lost wakes.
 		void announce_idle(const thread_context_t& context)
 			requires (settings_t::k_idle_wake);
 
-		// Clears context's subtree idle bit when a worker takes work after announce_idle() or wakes.
-		// Returns false if an add already claimed the bit, which means a wake is in flight.
-		// In multi_domain, clears only the domain's subtree bit; the next claim cleans empty domains.
+		/// Clears context's subtree idle bit when a worker takes work after announce_idle() or wakes.
+		/// Returns false if an add already claimed the bit, which means a wake is in flight.
+		/// In multi_domain, clears only the domain's subtree bit; the next claim cleans empty domains.
 		bool cancel_idle(const thread_context_t& context)
 			requires (settings_t::k_idle_wake);
 
-		// Atomically claims one idle subtree from idle_mask and returns its flat subtree index,
-		// or k_no_idle_worker if other threads claimed all bits first. Wake one sleeper on that subtree.
-		// preferred_mask biases selection toward nearby subtrees (or domains in multi_domain)
-		// before other idle subtrees.
+		/// Atomically claims one idle subtree from idle_mask and returns its flat subtree index,
+		/// or k_no_idle_worker if other threads claimed all bits first. Wake one sleeper on that subtree.
+		/// preferred_mask biases selection toward nearby subtrees (or domains in multi_domain)
+		/// before other idle subtrees.
 		uint32_t claim_idle_worker(joblet_idle_mask_t idle_mask, uint64_t preferred_mask = k_all_subtrees_mask)
 			requires (settings_t::k_idle_wake);
 
-		// Issues a full fence and returns the idle mask for paths that publish work without add()
-		// (for example, a heartbeat thread after boost_n() raises work).
+		/// Issues a full fence and returns the idle mask for paths that publish work without add()
+		/// (for example, a heartbeat thread after boost_n() raises work).
 		joblet_idle_mask_t get_idle_mask() const
 			requires (settings_t::k_idle_wake);
 
-		// Adds a batch of count joblets at priority with lower per-joblet overhead than single add().
-		// Shares the same priority, spill, context validation, and k_idle_wake rules as single add().
-		// Returns 0 with k_idle_wake when count is 0.
+		/// Adds a batch of count joblets at priority with lower per-joblet overhead than single add().
+		/// Shares the same priority, spill, context validation, and k_idle_wake rules as single add().
+		/// Returns 0 with k_idle_wake when count is 0.
 		add_result_t add(thread_context_t& context, const joblet_handle_t* joblets, uint32_t count, uint32_t priority);
 
-		// Attempts to remove one joblet at the highest available priority.
-		// Best effort: nullptr means this attempt missed, not that the tree is empty.
-		// A concurrent race or single-subtree scan can miss while work exists, so workers should
-		// retry before they park. A call that overlaps no other call never misses published work,
-		// which makes the announce-fence-retry-sleep wake protocol safe.
-		//
-		// Advances context's descent bias past the removed entry. Strict priority order by default;
-		// with k_starved_removal_period, one call per period may take a lower priority (never while
-		// priority 0 holds work). Uses the same context validation rules as add().
+		/// Attempts to remove one joblet at the highest available priority.
+		/// Best effort: nullptr means this attempt missed, not that the tree is empty.
+		/// A concurrent race or single-subtree scan can miss while work exists, so workers should
+		/// retry before they park. A call that overlaps no other call never misses published work,
+		/// which makes the announce-fence-retry-sleep wake protocol safe.
+		///
+		/// Advances context's descent bias past the removed entry. Strict priority order by default;
+		/// with k_starved_removal_period, one call per period may take a lower priority (never while
+		/// priority 0 holds work). Uses the same context validation rules as add().
 		joblet_handle_t try_remove(thread_context_t& context);
 
-		// Attempts to remove one joblet filtered by priority_mask (bit N is priority N) and
-		// steal_mask (bit N is subtree N, or domain N in multi_domain).
-		//
-		// Strict priority order applies among bits set in priority_mask; priorities outside the mask
-		// are ignored, and a mask of 0 returns nullptr. Every priority that callers add must appear
-		// in at least one worker's mask.
-		//
-		// Always checks context's own subtree regardless of steal_mask, then steals from subtrees
-		// (or domains) set in steal_mask. Never sacrifices priority order to satisfy steal_mask:
-		// if an unmasked subtree holds higher-priority work in priority_mask, the call returns
-		// nullptr rather than take lower-priority work. A steal_mask of 0 drains only the home subtree.
-		//
-		// Counts toward k_starved_removal_period within priority_mask (priority 0 blocks only when
-		// present in priority_mask). May return nullptr once on a stale home-subtree bit before a
-		// retry moves on.
-		//
-		// Note: one context shares one descent bias across all priorities. If one priority is
-		// sampled occasionally among other priorities, bind a dedicated context to that subtree so
-		// its bias advances evenly. See docs/details/masked_removal.md.
+		/// Attempts to remove one joblet filtered by priority_mask (bit N is priority N) and
+		/// steal_mask (bit N is subtree N, or domain N in multi_domain).
+		///
+		/// Strict priority order applies among bits set in priority_mask; priorities outside the mask
+		/// are ignored, and a mask of 0 returns nullptr. Every priority that callers add must appear
+		/// in at least one worker's mask.
+		///
+		/// Always checks context's own subtree regardless of steal_mask, then steals from subtrees
+		/// (or domains) set in steal_mask. Never sacrifices priority order to satisfy steal_mask:
+		/// if an unmasked subtree holds higher-priority work in priority_mask, the call returns
+		/// nullptr rather than take lower-priority work. A steal_mask of 0 drains only the home subtree.
+		///
+		/// Counts toward k_starved_removal_period within priority_mask (priority 0 blocks only when
+		/// present in priority_mask). May return nullptr once on a stale home-subtree bit before a
+		/// retry moves on.
+		///
+		/// Note: one context shares one descent bias across all priorities. If one priority is
+		/// sampled occasionally among other priorities, bind a dedicated context to that subtree so
+		/// its bias advances evenly. See docs/details/masked_removal.md.
 		joblet_handle_t try_remove(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
 
-		// Returns true if the tree currently holds work with a higher priority (lower index) than
-		// priority. Always false for priority 0.
-		// Best effort and read-only: costs one load of each higher priority's root mask and spill
-		// count. Long joblets can poll this with their own priority to decide whether to yield.
+		/// Returns true if the tree currently holds work with a higher priority (lower index) than
+		/// priority. Always false for priority 0.
+		/// Best effort and read-only: costs one load of each higher priority's root mask and spill
+		/// count. Long joblets can poll this with their own priority to decide whether to yield.
 		bool contains_below(uint32_t priority) const;
 
-		// Raises lower-priority joblets by one priority (up to num_joblets per priority) to bound
-		// starvation under continuous high-priority load. Typically called by a heartbeat thread.
-		//
-		// Raises a priority only when contains_below() is true for it, and never raises into
-		// priority 0 (so priority 1 is never raised, and trees with 1 or 2 priorities have no boost_n).
-		// Processes higher priorities first so one call raises any joblet by at most one level.
-		// Resident entries keep their slot; spilled joblets move to the tail of their new priority.
-		//
-		// Returns the total number of joblets raised, or 0 if context is not bound to this tree.
-		// Advances context's cursors so subsequent calls spread across the tree. With k_idle_wake,
-		// call get_idle_mask() after boost_n() returns non-zero to wake an idle worker.
+		/// Raises lower-priority joblets by one priority (up to num_joblets per priority) to bound
+		/// starvation under continuous high-priority load. Typically called by a heartbeat thread.
+		///
+		/// Raises a priority only when contains_below() is true for it, and never raises into
+		/// priority 0 (so priority 1 is never raised, and trees with 1 or 2 priorities have no boost_n).
+		/// Processes higher priorities first so one call raises any joblet by at most one level.
+		/// Resident entries keep their slot; spilled joblets move to the tail of their new priority.
+		///
+		/// Returns the total number of joblets raised, or 0 if context is not bound to this tree.
+		/// Advances context's cursors so subsequent calls spread across the tree. With k_idle_wake,
+		/// call get_idle_mask() after boost_n() returns non-zero to wake an idle worker.
 		uint32_t boost_n(boost_context_t& context, uint32_t num_joblets)
 			requires (num_priorities > joblet_impl::k_first_boosted_priority);
 
-		// Returns a snapshot of work and free-entry counts.
-		// Flush every active thread context first so cached free entries return to the free masks.
+		/// Returns a snapshot of work and free-entry counts.
+		/// Flush every active thread context first so cached free entries return to the free masks.
 		tree_stats_t get_stats() const;
 
 #if defined(JOBLET_CASCADE_STATS)
-		// Diagnostic counters for work-mask cascades across all subtrees (see joblet_cascade_stats_t).
-		// Counters use relaxed atomics, so read and reset them between quiet windows.
+		/// Returns diagnostic counters for work-mask cascades across all subtrees (see joblet_cascade_stats_t).
+		/// Counters use relaxed atomics, so read them between quiet windows.
 		joblet_cascade_stats_t get_cascade_stats() const;
+
+		/// Resets all diagnostic cascade counters to zero between quiet windows.
 		void reset_cascade_stats();
 #endif
 
@@ -990,29 +1002,26 @@ namespace joblet
 #undef JOBLET_IMPL_COUNT_CASCADE
 #undef JOBLET_IMPL_INLINE
 
-// Explicit instantiation macros for opt-in extern template mode (JOBLET_EXTERN_TEMPLATE).
-//
-// In a shared header (consumer translation units with JOBLET_EXTERN_TEMPLATE defined):
-//   JOBLET_EXTERN_TREE(4, my_settings_t);
-//
-// In one source file per executable or library (define JOBLET_EXTERN_TEMPLATE_IMPL before
-// you include joblet_tree.h):
-//   JOBLET_INSTANTIATE_TREE(4, my_settings_t);
-//
-// Use the _NO_BOOST forms for 1-priority or 2-priority trees (which have no boost context).
-// Pass joblet::joblet_tree_settings_t as the second argument for default settings.
+/// Declares extern template instantiations for a 1-priority or 2-priority tree and its thread context.
+/// Use in a shared header with JOBLET_EXTERN_TEMPLATE defined.
 #define JOBLET_EXTERN_TREE_NO_BOOST(num_priorities, ...) \
 	extern template class joblet::joblet_tree_t<num_priorities, __VA_ARGS__>; \
 	extern template class joblet::joblet_thread_context_t<num_priorities, __VA_ARGS__>
 
+/// Declares extern template instantiations for a tree, its thread context, and its boost context.
+/// Use in a shared header with JOBLET_EXTERN_TEMPLATE defined.
 #define JOBLET_EXTERN_TREE(num_priorities, ...) \
 	JOBLET_EXTERN_TREE_NO_BOOST(num_priorities, __VA_ARGS__); \
 	extern template class joblet::joblet_boost_context_t<num_priorities, __VA_ARGS__>
 
+/// Explicitly instantiates a 1-priority or 2-priority tree and its thread context.
+/// Use in one source file with JOBLET_EXTERN_TEMPLATE_IMPL defined before joblet_tree.h.
 #define JOBLET_INSTANTIATE_TREE_NO_BOOST(num_priorities, ...) \
 	template class joblet::joblet_tree_t<num_priorities, __VA_ARGS__>; \
 	template class joblet::joblet_thread_context_t<num_priorities, __VA_ARGS__>
 
+/// Explicitly instantiates a tree, its thread context, and its boost context.
+/// Use in one source file with JOBLET_EXTERN_TEMPLATE_IMPL defined before joblet_tree.h.
 #define JOBLET_INSTANTIATE_TREE(num_priorities, ...) \
 	JOBLET_INSTANTIATE_TREE_NO_BOOST(num_priorities, __VA_ARGS__); \
 	template class joblet::joblet_boost_context_t<num_priorities, __VA_ARGS__>

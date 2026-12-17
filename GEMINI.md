@@ -27,7 +27,7 @@ Write prose in ASD-STE100 (Simplified Technical English). This rule applies to r
 
 ## Comments
 
-- Add comments to all public APIs.
+- Add `///` comments to all public APIs so Doxygen generates the API reference; use `//` for implementation details.
 - Explain why the code exists and what its purpose is. Do not repeat details that the API already shows.
 - Keep comments concise and use only ASCII.
 

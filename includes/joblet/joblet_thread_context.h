@@ -84,83 +84,90 @@ namespace joblet
 		};
 	}
 
-	// Holds a worker thread's registration and per-thread caches for one joblet_tree_t.
-	// Its template parameters match the target tree, so the compiler rejects a mismatch
-	// in priority count or settings.
-	//
-	// Allocate one context per worker thread and bind it to the tree before work starts:
-	//
-	//   void worker_main(joblet_tree_t<4>& tree)
-	//   {
-	//       joblet_thread_context_t<4> context(tree);
-	//
-	//       while (running)
-	//       {
-	//           while (joblet_t* joblet = tree.try_remove(context))
-	//           {
-	//               my_job_t* job = static_cast<my_job_t*>(joblet);
-	//               job->dispatch_fun(job);
-	//           }
-	//       }
-	//   }
-	//
-	// Give each thread its own context. Do not share a context across threads.
-	// A context owns no joblets, so a thread can exit while its submitted joblets wait
-	// in the tree. The context must outlive the last tree call that uses it.
-	//
-	// A context caches free tree entries so add and try_remove avoid atomic updates to
-	// the tree's free masks. The destructor flushes those entries back to the tree.
-	// Call flush manually if a thread parks or if a context outlives its work.
-	//
-	// Use a context only with the tree it binds to, and only while that tree exists.
-	// Flush or destroy every context before you destroy the tree.
-	// Check is_valid or the return value of initialize before you use a context.
-	// With k_validate_context true, an unbound or foreign context traps on add and try_remove.
-	// With k_validate_context false, debug builds assert and release builds have undefined behavior.
-	//
-	// Aligned to k_false_sharing_size to prevent false sharing between threads.
+	/// Holds a worker thread's registration and per-thread caches for one joblet_tree_t.
+	/// Its template parameters match the target tree, so the compiler rejects a mismatch
+	/// in priority count or settings.
+	///
+	/// Allocate one context per worker thread and bind it to the tree before work starts:
+	///
+	/// ```cpp
+	/// void worker_main(joblet_tree_t<4>& tree)
+	/// {
+	///     joblet_thread_context_t<4> context(tree);
+	///
+	///     while (running)
+	///     {
+	///         while (joblet_t* joblet = tree.try_remove(context))
+	///         {
+	///             my_job_t* job = static_cast<my_job_t*>(joblet);
+	///             job->dispatch_fun(job);
+	///         }
+	///     }
+	/// }
+	/// ```
+	///
+	/// Give each thread its own context. Do not share a context across threads.
+	/// A context owns no joblets, so a thread can exit while its submitted joblets wait
+	/// in the tree. The context must outlive the last tree call that uses it.
+	///
+	/// A context caches free tree entries so add and try_remove avoid atomic updates to
+	/// the tree's free masks. The destructor flushes those entries back to the tree.
+	/// Call flush manually if a thread parks or if a context outlives its work.
+	///
+	/// Use a context only with the tree it binds to, and only while that tree exists.
+	/// Flush or destroy every context before you destroy the tree.
+	/// Check is_valid or the return value of initialize before you use a context.
+	/// With k_validate_context true, an unbound or foreign context traps on add and try_remove.
+	/// With k_validate_context false, debug builds assert and release builds have undefined behavior.
+	///
+	/// Aligned to k_false_sharing_size to prevent false sharing between threads.
 	template<uint32_t num_priorities, class settings_t>
 	class alignas(k_false_sharing_size) joblet_thread_context_t
 	{
 		static_assert(joblet_impl::tree_settings<settings_t>, "settings_t is not valid, see joblet_impl::tree_settings");
 
 	public:
-		// Constructs an unbound context. Call initialize on a valid tree before use.
+		/// Constructs an unbound context. Call initialize on a valid tree before use.
 		joblet_thread_context_t() = default;
 
-		// Constructs a context and calls initialize on tree.
-		// Check is_valid after construction because a constructor cannot return a failure status.
+		/// Constructs a context and binds it to tree with round-robin subtree placement.
+		/// Check is_valid after construction because a constructor cannot return a failure status.
 		explicit joblet_thread_context_t(joblet_tree_t<num_priorities, settings_t>& tree);
+
+		/// Constructs a context and binds it to subtree_index modulo the tree's subtree count.
+		/// Check is_valid after construction because a constructor cannot return a failure status.
 		joblet_thread_context_t(joblet_tree_t<num_priorities, settings_t>& tree, uint32_t subtree_index);
 
 		joblet_thread_context_t(const joblet_thread_context_t&) = delete;
 		joblet_thread_context_t& operator=(const joblet_thread_context_t&) = delete;
 
-		// Binds this context to tree and assigns it a home subtree.
-		// Call this function after you construct tree and before the first add or try_remove.
-		// A repeat call flushes any cached entries and drops the previous binding.
-		//
-		// The first overload assigns the next subtree round robin.
-		// The second overload binds to subtree_index modulo the tree's subtree count.
-		// Multiple contexts may share one subtree.
-		//
-		// Returns true if this context is valid, or false if tree has no subtrees.
+		/// Binds this context to tree and assigns the next subtree round robin.
+		/// Call this function after you construct tree and before the first add or try_remove.
+		/// A repeat call flushes any cached entries and drops the previous binding.
+		/// Multiple contexts may share one subtree.
+		/// Returns true if this context is valid, or false if tree has no subtrees.
 		bool initialize(joblet_tree_t<num_priorities, settings_t>& tree);
+
+		/// Binds this context to tree at subtree_index modulo the tree's subtree count.
+		/// Call this function after you construct tree and before the first add or try_remove.
+		/// A repeat call flushes any cached entries and drops the previous binding.
+		/// Multiple contexts may share one subtree.
+		/// Returns true if this context is valid, or false if tree has no subtrees.
 		bool initialize(joblet_tree_t<num_priorities, settings_t>& tree, uint32_t subtree_index);
 
-		// Returns true if this context holds a binding to a valid tree.
+		/// Returns true if this context holds a binding to a valid tree.
 		bool is_valid() const { return m_tree != nullptr; }
 
-		// Returns all cached free entries held by this context to its tree.
-		// Call flush before a thread parks, before you destroy the tree, and before get_stats.
-		// Tree stats balance only after every active context flushes its cached entries.
-		// Does nothing if this context is unbound or already flushed.
+		/// Returns all cached free entries held by this context to its tree.
+		/// Call flush before a thread parks, before you destroy the tree, and before get_stats.
+		/// Tree stats balance only after every active context flushes its cached entries.
+		/// Does nothing if this context is unbound or already flushed.
 		void flush();
 
-		// Sets how often try_remove checks a lower priority: one call in period.
-		// A period of 0 keeps strict priority order for this thread.
-		// The period starts at settings_t::k_starved_removal_period and persists across initialize.
-		// Only the owner thread may call this function. Exists only when the setting is non-zero.
+		/// Sets how often try_remove checks a lower priority: one call in period.
+		/// A period of 0 keeps strict priority order for this thread.
+		/// The period starts at settings_t::k_starved_removal_period and persists across initialize.
+		/// Only the owner thread may call this function. Exists only when the setting is non-zero.
 		void set_starved_removal_period(uint32_t period)
 			requires (settings_t::k_starved_removal_period != 0)
 		{
@@ -168,14 +175,14 @@ namespace joblet
 			m_starved_removal.countdown = period != 0 ? period : ~0U;
 		}
 
-		// Returns the active starved-removal period for this context.
+		/// Returns the active starved-removal period for this context.
 		uint32_t get_starved_removal_period() const
 			requires (settings_t::k_starved_removal_period != 0)
 		{
 			return m_starved_removal.period;
 		}
 
-		// Flushes cached free entries back to the tree.
+		/// Flushes cached free entries back to the tree.
 		~joblet_thread_context_t();
 
 	private:

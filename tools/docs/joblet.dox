@@ -1,0 +1,5 @@
+/// \namespace joblet
+/// The public API of Joblet.
+///
+/// Doxygen warns about an undocumented symbol only when its namespace has a comment.
+/// This comment lets Doxygen find public API that has no comment.

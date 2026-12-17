@@ -31,35 +31,37 @@
 
 namespace joblet
 {
-	// This class holds the state that a heartbeat thread passes to joblet_tree_t::boost_n.
-	// Its template parameters match the target tree, so the compiler rejects a mismatch
-	// in priority count or settings.
-	//
-	// joblet_tree_t uses strict priority order. While high-priority joblets wait, workers
-	// do not take lower-priority joblets. A heartbeat thread calls boost_n to raise
-	// lower-priority joblets by one priority and bound their wait. The caller chooses how
-	// often to boost and how many joblets to raise.
-	//
-	//   void heartbeat_main(joblet_tree_t<4>& tree)
-	//   {
-	//       joblet_boost_context_t<4> context(tree);
-	//
-	//       while (running)
-	//       {
-	//           tree.boost_n(context, 8);
-	//           std::this_thread::sleep_for(std::chrono::milliseconds(1));
-	//       }
-	//   }
-	//
-	// Unlike joblet_thread_context_t, this class does not own a subtree or cache free
-	// entries. A heartbeat thread does not add or remove joblets.
-	//
-	// The tree does not record joblet age, so boost_n cannot select the oldest joblet.
-	// Instead, this context tracks the next start position and spill-list turn for each
-	// priority. Each call starts past the previous stop to spread boosts across the tree.
-	//
-	// Give each heartbeat thread its own context. Do not share a context across threads.
-	// Use a context only with the tree it binds to, and only while that tree exists.
+	/// This class holds the state that a heartbeat thread passes to joblet_tree_t::boost_n.
+	/// Its template parameters match the target tree, so the compiler rejects a mismatch
+	/// in priority count or settings.
+	///
+	/// joblet_tree_t uses strict priority order. While high-priority joblets wait, workers
+	/// do not take lower-priority joblets. A heartbeat thread calls boost_n to raise
+	/// lower-priority joblets by one priority and bound their wait. The caller chooses how
+	/// often to boost and how many joblets to raise.
+	///
+	/// ```cpp
+	/// void heartbeat_main(joblet_tree_t<4>& tree)
+	/// {
+	///     joblet_boost_context_t<4> context(tree);
+	///
+	///     while (running)
+	///     {
+	///         tree.boost_n(context, 8);
+	///         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	///     }
+	/// }
+	/// ```
+	///
+	/// Unlike joblet_thread_context_t, this class does not own a subtree or cache free
+	/// entries. A heartbeat thread does not add or remove joblets.
+	///
+	/// The tree does not record joblet age, so boost_n cannot select the oldest joblet.
+	/// Instead, this context tracks the next start position and spill-list turn for each
+	/// priority. Each call starts past the previous stop to spread boosts across the tree.
+	///
+	/// Give each heartbeat thread its own context. Do not share a context across threads.
+	/// Use a context only with the tree it binds to, and only while that tree exists.
 	template<uint32_t num_priorities, class settings_t>
 	class joblet_boost_context_t
 	{
@@ -70,24 +72,24 @@ namespace joblet
 		static_assert(joblet_impl::tree_settings<settings_t>, "settings_t is not valid, see joblet_impl::tree_settings");
 
 	public:
-		// Constructs an unbound context that boost_n rejects.
-		// Call initialize before you pass this context to boost_n.
+		/// Constructs an unbound context that boost_n rejects.
+		/// Call initialize before you pass this context to boost_n.
 		joblet_boost_context_t() = default;
 
-		// Constructs a context and calls initialize on tree.
-		// Check is_valid after construction because a constructor cannot return a failure status.
+		/// Constructs a context and calls initialize on tree.
+		/// Check is_valid after construction because a constructor cannot return a failure status.
 		explicit joblet_boost_context_t(joblet_tree_t<num_priorities, settings_t>& tree);
 
 		joblet_boost_context_t(const joblet_boost_context_t&) = delete;
 		joblet_boost_context_t& operator=(const joblet_boost_context_t&) = delete;
 
-		// Binds this context to tree and resets all cursors and spill-list counters.
-		// Call this function after you construct tree.
-		// A repeat call drops any previous binding, even if the new tree has no subtrees.
-		// Returns true if the context is valid, or false if tree has no subtrees.
+		/// Binds this context to tree and resets all cursors and spill-list counters.
+		/// Call this function after you construct tree.
+		/// A repeat call drops any previous binding, even if the new tree has no subtrees.
+		/// Returns true if the context is valid, or false if tree has no subtrees.
 		bool initialize(joblet_tree_t<num_priorities, settings_t>& tree);
 
-		// Returns true if this context holds a binding to a valid tree.
+		/// Returns true if this context holds a binding to a valid tree.
 		bool is_valid() const { return m_tree != nullptr; }
 
 	private:

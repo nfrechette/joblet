@@ -95,14 +95,14 @@
 //   shared node layouts and add hot-path counters.
 // - JOBLET_FORCE_* and JOBLET_PRAGMA wrap compiler attributes and pragmas.
 
-// Packs subtree index and priority into one 32-bit argument for drain calls when set to 1.
-//
-// The descent passes six values to the drain (including this). AArch64 (8 register args) and
-// System V x86-64 (6 register args) fit without stack spills. Win64 x86-64 passes only 4 register
-// args, which would force a stack frame onto try_remove. A packed argument reduces the call
-// to 4 args so try_remove stays frameless and tail-calls into the drain (see docs/details/descent_and_tail_calls.md).
-//
-// Default: 1 on Win64 x86-64, 0 elsewhere (AArch64 keeps the unpacked subtree reference).
+/// Packs subtree index and priority into one 32-bit argument for drain calls when set to 1.
+///
+/// The descent passes six values to the drain (including this). AArch64 (8 register args) and
+/// System V x86-64 (6 register args) fit without stack spills. Win64 x86-64 passes only 4 register
+/// args, which would force a stack frame onto try_remove. A packed argument reduces the call
+/// to 4 args so try_remove stays frameless and tail-calls into the drain (see docs/details/descent_and_tail_calls.md).
+///
+/// Default: 1 on Win64 x86-64, 0 elsewhere (AArch64 keeps the unpacked subtree reference).
 #if !defined(JOBLET_PACK_DESCENT_ARGS)
 	#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
 		#define JOBLET_PACK_DESCENT_ARGS 1
@@ -123,23 +123,23 @@
 
 namespace joblet
 {
-	// Aligns a pointer up to alignment (must be a power of 2).
+	/// Aligns a pointer up to alignment (must be a power of 2).
 	template<typename T>
 	inline T* align_to(T* value, size_t alignment)
 	{
 		return reinterpret_cast<T*>((reinterpret_cast<intptr_t>(value) + (alignment - 1)) & ~(alignment - 1));
 	}
 
-	// Aligns an integer up to alignment (must be a power of 2); constexpr for calculate_size().
+	/// Aligns an integer up to alignment (must be a power of 2); constexpr for calculate_size().
 	template<typename T>
 	constexpr T align_to(T value, size_t alignment)
 	{
 		return static_cast<T>((static_cast<size_t>(value) + (alignment - 1)) & ~(alignment - 1));
 	}
 
-	// Minimum false-sharing alignment in bytes.
-	// Many CPUs (such as AMD Zen+) prefetch adjacent 64-byte cache-line pairs, so 128 bytes
-	// protects hot structures even when the compiler targets a generic CPU.
+	/// Minimum false-sharing alignment in bytes.
+	/// Many CPUs (such as AMD Zen+) prefetch adjacent 64-byte cache-line pairs, so 128 bytes
+	/// protects hot structures even when the compiler targets a generic CPU.
 	inline constexpr size_t k_min_false_sharing_size = 128;
 
 #if defined(__cpp_lib_hardware_interference_size)
@@ -151,7 +151,7 @@ namespace joblet
 	#pragma GCC diagnostic ignored "-Winterference-size"
 #endif
 
-	// Alignment in bytes to separate hot objects onto distinct cache-line regions.
+	/// Alignment in bytes to separate hot objects onto distinct cache-line regions.
 	inline constexpr size_t k_false_sharing_size = std::hardware_destructive_interference_size > k_min_false_sharing_size
 		? std::hardware_destructive_interference_size
 		: k_min_false_sharing_size;
@@ -160,7 +160,7 @@ namespace joblet
 	#pragma GCC diagnostic pop
 #endif
 #else
-	// Alignment in bytes to separate hot objects onto distinct cache-line regions.
+	/// Alignment in bytes to separate hot objects onto distinct cache-line regions.
 	inline constexpr size_t k_false_sharing_size = k_min_false_sharing_size;
 #endif
 

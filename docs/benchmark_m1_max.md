@@ -3,7 +3,7 @@
 <!-- machine-match: Apple M1 Max -->
 <!-- isa-match: n/a -->  <!-- The instruction set levels are x86-64 names, so this arm64 document declares none. -->
 
-This document describes the Apple M1 Max test machine and how its hardware affects benchmark results. The measurement tables live in the question documents under [benchmarks/](benchmarks/) inside the M1 Max subsections; see [the index at the end](#where-the-tables-are). **Read [benchmark.md](benchmark.md) for the rules on statistics, `~` markers, footnote markers, and arm builds.** The other platform document is [benchmark_zen_plus.md](benchmark_zen_plus.md).
+This document describes the Apple M1 Max test machine and how its hardware affects benchmark results. The measurement tables live in the question documents under [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks) inside the M1 Max subsections; see [the index at the end](#where-the-tables-are). **Read [benchmark.md](benchmark.md) for the rules on statistics, `~` markers, footnote markers, and arm builds.** The other platform document is [benchmark_zen_plus.md](benchmark_zen_plus.md).
 
 **One `bench/regen.py` pass generated this machine's tables:** 71 `bench/report.py` commands and one `wc_ref` run, executed under the sleep guard so numbers across M1 Max subsections come from one session. Two kinds of tables sit outside this pass and state so directly: the `-cascade_stats` and `-eviction_stats` tables (their flags alter code generation and need a separate build) and the `bm_counters_*` rows (they require root and ran manually beside the pass on the same library).
 
@@ -142,7 +142,7 @@ A standalone scratch program measured this table outside `joblet_bench`, so `ben
 | steal, normal | +1.0% | +2.6% | +5.7% |
 | steal, low | +1.8% | +3.2% | +7.2% |
 
-**Each extra load costs about 39ps from the very first load** (roughly twice the post-knee instruction cost). Deleting either of the two removable real loads from the drain saves 0.52% and 0.55%. **The source cache line does not matter:** loading from the tree's read-only line instead of the context's modified line measures 40.2ps per load versus 39.7ps. Seven of the eight rows rise monotonically from +4 loads (only local `realtime` stays flat on both ALU and load ballast). **The removal path is load-bound, not issue-bound.** Static instruction counts (including those in [README.md](../README.md)) indicate code size, not execution time below the knee.
+**Each extra load costs about 39ps from the very first load** (roughly twice the post-knee instruction cost). Deleting either of the two removable real loads from the drain saves 0.52% and 0.55%. **The source cache line does not matter:** loading from the tree's read-only line instead of the context's modified line measures 40.2ps per load versus 39.7ps. Seven of the eight rows rise monotonically from +4 loads (only local `realtime` stays flat on both ALU and load ballast). **The removal path is load-bound, not issue-bound.** Static instruction counts (including those in [README.md](https://github.com/nfrechette/joblet/blob/main/README.md)) indicate code size, not execution time below the knee.
 
 **A control experiment confirms this.** Merging two `ldr` instructions into one `ldp` (one fewer instruction, still two loads) changed runtime by +0.24% across eight cells, within the probe's 0.2% noise floor plus placement.
 
@@ -154,4 +154,4 @@ A standalone scratch program measured this table outside `joblet_bench`, so `ben
 
 ## Where the tables are
 
-**This document describes the M1 Max hardware; all measurement tables live in [benchmarks/](benchmarks/)**, grouped by question. See the index table in [benchmark.md](benchmark.md) for the full list of question documents.
+**This document describes the M1 Max hardware; all measurement tables live in [benchmarks/](https://github.com/nfrechette/joblet/tree/main/docs/benchmarks)**, grouped by question. See the index table in [benchmark.md](benchmark.md) for the full list of question documents.

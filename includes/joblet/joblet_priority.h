@@ -28,20 +28,22 @@
 
 namespace joblet
 {
-	// Optional priority names for a 4-priority tree.
-	//
-	// joblet_tree_t accepts any priority count and takes a uint32_t priority on every call,
-	// so this enum is not part of the tree API. Cast a value to uint32_t before you pass it:
-	//
-	//   tree.add(context, joblet, uint32_t(joblet_priority_t::high));
-	//
-	// Lower values have higher priority: workers drain realtime (0) before high (1),
-	// normal (2), and low (3). Define your own enum for a tree with a different priority count.
+	/// Optional priority names for a 4-priority tree.
+	///
+	/// joblet_tree_t accepts any priority count and takes a uint32_t priority on every call,
+	/// so this enum is not part of the tree API. Cast a value to uint32_t before you pass it:
+	///
+	/// ```cpp
+	/// tree.add(context, joblet, uint32_t(joblet_priority_t::high));
+	/// ```
+	///
+	/// Lower values have higher priority: workers drain realtime (0) before high (1),
+	/// normal (2), and low (3). Define your own enum for a tree with a different priority count.
 	enum class joblet_priority_t : uint8_t
 	{
-		realtime	= 0,
-		high		= 1,
-		normal		= 2,
-		low			= 3,
+		realtime	= 0,	///< Highest priority (0); never skipped by starved removal or raised into by boost_n.
+		high		= 1,	///< High priority (1).
+		normal		= 2,	///< Normal priority (2).
+		low			= 3,	///< Lowest priority (3).
 	};
 }

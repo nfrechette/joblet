@@ -30,28 +30,30 @@
 
 namespace joblet
 {
-	// Base or intrusive member for a work item submitted to a joblet_tree_t.
-	//
-	// This class stores no payload and no dispatch callback so every job stays as small as
-	// possible. Inherit from joblet_t or embed it as a member, then cast back or apply the
-	// member offset in your removal loop and invoke your work directly, via function pointer,
-	// or via virtual dispatch:
-	//
-	//   struct my_job_t : joblet_t
-	//   {
-	//       using dispatch_t = void (*)(my_job_t*);
-	//       dispatch_t dispatch_fun = nullptr;
-	//   };
-	//
-	//   while (joblet_t* joblet = tree.try_remove(context))
-	//   {
-	//       my_job_t* job = static_cast<my_job_t*>(joblet);
-	//       job->dispatch_fun(job);
-	//   }
+	/// Base or intrusive member for a work item submitted to a joblet_tree_t.
+	///
+	/// This class stores no payload and no dispatch callback so every job stays as small as
+	/// possible. Inherit from joblet_t or embed it as a member, then cast back or apply the
+	/// member offset in your removal loop and invoke your work directly, via function pointer,
+	/// or via virtual dispatch:
+	///
+	/// ```cpp
+	/// struct my_job_t : joblet_t
+	/// {
+	///     using dispatch_t = void (*)(my_job_t*);
+	///     dispatch_t dispatch_fun = nullptr;
+	/// };
+	///
+	/// while (joblet_t* joblet = tree.try_remove(context))
+	/// {
+	///     my_job_t* job = static_cast<my_job_t*>(joblet);
+	///     job->dispatch_fun(job);
+	/// }
+	/// ```
 	class joblet_t
 	{
 	public:
-		// Constructs an unscheduled joblet.
+		/// Constructs an unscheduled joblet.
 		joblet_t() = default;
 
 		// Non-copyable and non-movable because a joblet in a tree must keep a stable address.
@@ -87,39 +89,44 @@ namespace joblet
 	// Alignment >= 2 guarantees bit 0 of every joblet_t* address is 0.
 	static_assert(alignof(joblet_t) >= 2, "joblet_t must be aligned enough to leave bit 0 of m_state free");
 
-	// Tagged joblet pointer used by add() and try_remove() when k_joblet_tags is true.
-	// Stores a 3-bit user tag in the low pointer bits with zero extra storage in joblet_t:
-	//
-	//   tree.add(context, make_joblet_ptr(job, k_kind_render), priority);
-	//
-	//   while (joblet_ptr_t joblet = tree.try_remove(context))
-	//       dispatch_by_kind(get_joblet_tag(joblet), get_joblet(joblet));
-	//
-	// Defined as a pointer to an incomplete type rather than a class so every ABI returns it
-	// in a register (a class return value on Microsoft x64 passes through memory and breaks
-	// try_remove() tail calls). The incomplete type prevents accidental dereference, converts
-	// to bool, and uses nullptr for an empty removal.
 	struct joblet_tagged_t;
+
+	/// Tagged joblet pointer used by add() and try_remove() when k_joblet_tags is true.
+	/// Stores a 3-bit user tag in the low pointer bits with zero extra storage in joblet_t:
+	///
+	/// ```cpp
+	/// tree.add(context, make_joblet_ptr(job, k_kind_render), priority);
+	///
+	/// while (joblet_ptr_t joblet = tree.try_remove(context))
+	///     dispatch_by_kind(get_joblet_tag(joblet), get_joblet(joblet));
+	/// ```
+	///
+	/// Defined as a pointer to an incomplete type rather than a class so every ABI returns it
+	/// in a register (a class return value on Microsoft x64 passes through memory and breaks
+	/// try_remove() tail calls). The incomplete type prevents accidental dereference, converts
+	/// to bool, and uses nullptr for an empty removal.
 	using joblet_ptr_t = joblet_tagged_t*;
 
-	// Bit width and maximum value of a joblet tag.
+	/// Bit width of a joblet tag.
 	static constexpr uint32_t k_joblet_num_tag_bits = 3;
+
+	/// Maximum value of a joblet tag.
 	static constexpr uint32_t k_joblet_max_tag = (1U << k_joblet_num_tag_bits) - 1;
 
-	// Packs joblet's address with a 3-bit tag (must be <= k_joblet_max_tag; no default tag).
+	/// Packs joblet's address with a 3-bit tag (must be <= k_joblet_max_tag; no default tag).
 	inline joblet_ptr_t make_joblet_ptr(joblet_t& joblet, uint32_t tag)
 	{
 		assert(tag <= k_joblet_max_tag && "a tag holds three bits");
 		return reinterpret_cast<joblet_ptr_t>(reinterpret_cast<uintptr_t>(&joblet) | tag);
 	}
 
-	// Extracts the untagged joblet_t* address from a joblet_ptr_t.
+	/// Extracts the untagged joblet_t* address from a joblet_ptr_t.
 	inline joblet_t* get_joblet(joblet_ptr_t joblet)
 	{
 		return reinterpret_cast<joblet_t*>(reinterpret_cast<uintptr_t>(joblet) & ~uintptr_t(k_joblet_max_tag));
 	}
 
-	// Extracts the 3-bit tag from a joblet_ptr_t.
+	/// Extracts the 3-bit tag from a joblet_ptr_t.
 	inline uint32_t get_joblet_tag(joblet_ptr_t joblet)
 	{
 		return uint32_t(reinterpret_cast<uintptr_t>(joblet) & k_joblet_max_tag);

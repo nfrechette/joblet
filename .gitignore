@@ -1,5 +1,7 @@
 # Temporary data rules
 build
+docs/api/
+.cache/
 .idea
 
 # Local development rules
