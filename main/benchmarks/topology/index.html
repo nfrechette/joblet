@@ -1,0 +1,6579 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A portable, header-only C++20 task scheduler for real-time applications on 64-bit platforms">
+      
+      
+      
+        <link rel="canonical" href="https://nfrechette.github.io/joblet/main/benchmarks/topology/">
+      
+      
+        <link rel="prev" href="../scaling/">
+      
+      
+        <link rel="next" href="../task_graph/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../images/joblet_logo.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Topology - Joblet</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#benchmarks-topology" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Joblet" class="md-header__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Joblet
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Topology
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Use the dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Use the light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Joblet" class="md-nav__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    Joblet
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../prior_art/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prior art
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_settings.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_thread_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_thread_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_boost_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_boost_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_stats.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_priority/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_priority.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_dispatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_dispatch.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_utils.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_version.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmarks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_m1_max/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apple M1 Max
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_zen_plus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AMD Zen+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Measurements
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../one_operation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One operation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../priorities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priorities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../starvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topology
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-root-level-costs-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the root level costs one thread
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the root level costs one thread">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#n-producers-one-consumer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        N producers, one consumer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="N producers, one consumer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-level-of-domains-costs-and-saves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a level of domains costs and saves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a level of domains costs and saves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-few-workers-share-one-subtree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a few workers share one subtree
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When a few workers share one subtree">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wide_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wide graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fork_join/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fork-join
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publish_groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publish groups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fairness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fairness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../steal_policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation details
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation details
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masks, memory order, and liveness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Masks, memory order, and liveness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/work_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Work Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/reservation_memory_order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single Bit Reservation and Acquire Memory Order
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/miss_and_parking_guarantee/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Miss and Parking Guarantee
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/idle_subtree_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Idle Subtree Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topologies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topologies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/single_subtree_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Subtree Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/multi_domain_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Domain Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocation, batching, overflow, and tags
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Allocation, batching, overflow, and tags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_entry_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Entry Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/batch_add/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Batch Add
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/spill_list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Spill List
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/joblet_tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Bit Joblet Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation defense
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Starvation defense
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/boost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Boost
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent, codegen, and stealing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Descent, codegen, and stealing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Descent Bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_and_tail_calls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent Split, Tail Calls, and ABI Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/bulk_steal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk Steal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/masked_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masked Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/steal_order_policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal Order Policies and Locality Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory layout and API design
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Memory layout and API design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/cache_line_padding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache-Line Padding and the 128-Byte Floor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/object_model_and_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object Model and Thread Registration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/entry_point_inlining/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiler-Driven Entry-Point Inlining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/template_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template Parameters: Priority Count and Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Idea graveyard
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Idea graveyard
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work mask deferral
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Work mask deferral
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_work_mask_clear_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Broader work mask clear deferral variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/adaptive_deferred_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adapt deferred leaf clear per context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tree and leaf layout
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tree and leaf layout
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/drop_leaf_level/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shallower tree that drops the leaf level
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/pack_leaf_entry_bitfields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaf entry state packed into bit fields of one word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/byte_per_entry_leaf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One byte per entry in place of a leaf's five bit masks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/merge_leaf_masks_128bit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge a leaf work mask and free mask into one 128-bit word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/spread_joblet_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spread joblet entries across cache lines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/colocate_leaf_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Place Each Leaf's Joblet Entries Beside the Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shared_subtree_per_cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Share one subtree across a small group of threads in one cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/void_pointers_and_growable_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use void pointers and a tree that grows on demand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomics, memory order, and publication
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Atomics, memory order, and publication
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/avoid_leaf_atomic_serialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three ways to prevent leaf atomic serialization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/lock_bts_btr_reservation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LOCK BTS and LOCK BTR for reservation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/unified_free_cache_publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unified publish form for the free entry cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/relaxed_priority_walk_fence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relaxed priority walk with one acquire fence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_add_publication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Defer add publication to a local stash
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/two_step_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Step Removal to Keep an Entry Across Reschedule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority walk, descent, and removal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Priority walk, descent, and removal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/prefetch_entry_line_from_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prefetch the entry cache line from the descent bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_loop_bit_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace the priority loop with a bit scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/hoist_descent_mask_loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hoist all descent mask loads before the first branch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/remove_spilled_work_gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remove the spilled work gate on the success path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shorter_removal_tail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shorter removal tail
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_priority_branches_root_line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-Priority Branches to Prevent Speculative Root Line Bounces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/leaf_lane_stepping_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Four leaf lane step variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root scan, stealing, and steal policies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Root scan, stealing, and steal policies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/single_priority_root_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-priority root scan with caller retry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/bulk_steal_tuning_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk steal tuning variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/owner_only_root_bit_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Owner-Only Root Bit Clear
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/thief_leaves_last_joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thief Leaves the Last Joblet of a Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/steal_policy_rejected_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejected Steal Policies: Zero Mask, Miss Count, Long Wait, and Default Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/caller_priority_order_guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caller Guard for Priority Order Under a Steal Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_mask_skip_tiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Mask That Skips Steal Tiers for Idle Workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Codegen, tail calls, and ABI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Codegen, tail calls, and ABI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_descent_calling_convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alternate Win64 ABIs for the descent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/musttail_attribute/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Must-tail attribute on descent and add tail calls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_register_pressure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Win64 register pressure attempts on the drain and walk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost, starvation, and API boundaries
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Boost, starvation, and API boundaries
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/boost_entries_before_spill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost Leaf Entries Before Spill Lists on Every Call
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/replace_boost_with_starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace boost_n With Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/tick_phase_helper_and_layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a tick phase helper and alternate phase priority layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_sleeper_idle_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Track one idle mask bit per sleeper instead of per subtree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark harness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmark harness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/round_barrier_m1_parking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Round-barrier parking workarounds on M1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/m1_chase_5_to_7_threads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    M1 Max task graph chase loss at five to seven threads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/zen_stencil_counters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zen+ pre-cache AMD uProf counters for the task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-root-level-costs-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the root level costs one thread
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the root level costs one thread">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-one-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: one thread
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#n-producers-one-consumer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        N producers, one consumer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="N producers, one consumer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-n-producers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: N producers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-level-of-domains-costs-and-saves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a level of domains costs and saves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a level of domains costs and saves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-domains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: domains
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-few-workers-share-one-subtree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a few workers share one subtree
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When a few workers share one subtree">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-aliasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: aliasing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="benchmarks-topology">Benchmarks: topology<a class="headerlink" href="#benchmarks-topology" title="Permanent link">&para;</a></h1>
+<p>This document measures the cost and benefit of <code>k_topology</code>. A single-subtree tree has no root level (<a href="../../details/single_subtree_tree/">A tree of one subtree</a>), while a domain tree adds a level above the root (<a href="../../details/multi_domain_tree/">A tree of domains</a>). The first section measures these levels on one thread over the same subtree. The second section measures the target workload for a single-subtree tree: many producers add work and one consumer runs it in priority order. The third section measures the target workload for a domain tree: many threads grouped by shared cache domains. Each question has one subsection per machine and one subsection that compares both machines.</p>
+<p>See <a href="../../benchmark/">benchmark.md</a> for how to read a cell. The platform documents describe each machine: <a href="../../benchmark_m1_max/#the-machine">the M1 Max</a> (8 performance cores) and <a href="../../benchmark_zen_plus/#the-machine">Zen+</a> (16 cores, 32 threads).</p>
+<table>
+<thead>
+<tr>
+<th>question</th>
+<th>M1 Max</th>
+<th>Zen+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#what-the-root-level-costs-one-thread">What the root level costs one thread</a></td>
+<td><a href="#m1-max-one-thread"><code>single_subtree</code> cuts mixed time by 11.5% to 11.9%</a></td>
+<td><a href="#zen-one-thread"><code>single_subtree</code> cuts mixed time by 27.7% to 29.0%</a></td>
+</tr>
+<tr>
+<td><a href="#n-producers-one-consumer">N producers, one consumer</a></td>
+<td><a href="#m1-max-n-producers">joblet leads <code>mix:0</code> and <code>single_subtree</code> leads <code>mix:1</code> at 1 producer</a></td>
+<td><a href="#zen-n-producers"><code>single_subtree</code> beats <code>one_subtree</code> on <code>mix:1</code> everywhere</a></td>
+</tr>
+<tr>
+<td><a href="#what-a-level-of-domains-costs-and-saves">What a level of domains costs and saves</a></td>
+<td><a href="#m1-max-domains"><code>multi_ccx</code> cuts <code>stencil</code> weight 64 by 14.1% at 8 threads</a></td>
+<td><a href="#zen-domains"><code>multi_ccx</code> cuts <code>stencil</code> by 17.6% to 35.8% and beats the queue</a></td>
+</tr>
+<tr>
+<td><a href="#when-a-few-workers-share-one-subtree">When a few workers share one subtree</a></td>
+<td><a href="#m1-max-aliasing">1.6x to 3.7x fewer root writes, 5% to 5.1x slower</a></td>
+<td><a href="#zen-aliasing">loses 41 of 48 cells inside one CCX</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-root-level-costs-one-thread">What the root level costs one thread<a class="headerlink" href="#what-the-root-level-costs-one-thread" title="Permanent link">&para;</a></h2>
+<p><strong>Result on Zen+: each level above the subtree adds about 10ns to 12ns per operation on a mixed workload, and almost nothing on single-priority operations.</strong> <code>single_subtree</code> cuts mixed-workload time by 27.7% and 29.0% and removal time by 5.0% to 5.4%. <code>multi_domain</code> adds 31.5% to the mixed workloads and matches <code>single_domain</code> on every other row. M1 Max shows the same pattern with smaller gaps.</p>
+<p>Each row mirrors a benchmark from <a href="../one_operation/">one_operation.md</a> or <a href="../priorities/">priorities.md</a> across three topologies: <code>topology:single_subtree</code> (one subtree, no root), <code>topology:single_domain</code> (default <code>tree_t</code> with one subtree), and <code>topology:multi_domain</code> (domain tree with one subtree in one domain; see <a href="../../details/multi_domain_tree/">A tree of domains</a>). All rows run on one thread over the same subtree, so only the levels above the subtree differ (none, root, or domain plus top). Cells report <code>best_ns_per_op</code>:</p>
+<ul>
+<li><code>bm_topology_add</code> and <code>bm_topology_remove_hit</code> match <code>bm_add</code> and <code>bm_remove_hit</code> at each priority. In <code>single_domain</code>, an add writes the root mask when the subtree transitions from empty to occupied, and a removal reads the root mask of each skipped priority.</li>
+<li><code>bm_topology_remove_miss</code> matches <code>bm_remove_miss</code> (idle poll). <code>single_domain</code> reads four subtree masks, four root masks, and one spill mask. <code>single_subtree</code> reads four subtree masks and four spill counts.</li>
+<li><code>bm_topology_pair</code> matches <code>bm_add_remove_pair</code>. At <code>resident:0</code>, every removal empties its leaf.</li>
+<li><code>bm_topology_mix</code> matches <code>bm_priority_mix</code> at one thread across all three mixes.</li>
+</ul>
+<h3 id="m1-max-one-thread">M1 Max: one thread<a class="headerlink" href="#m1-max-one-thread" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>An add and a removal at each priority.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>priority 0</th>
+<th>priority 1</th>
+<th>priority 2</th>
+<th>priority 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add, <code>single_subtree</code></td>
+<td>7.16</td>
+<td>7.14</td>
+<td>7.14</td>
+<td>7.14</td>
+</tr>
+<tr>
+<td>add, <code>single_domain</code></td>
+<td>7.16</td>
+<td>7.14</td>
+<td>7.14</td>
+<td>7.14</td>
+</tr>
+<tr>
+<td>add, <code>multi_domain</code></td>
+<td>7.22</td>
+<td>7.20</td>
+<td>7.20</td>
+<td>7.20</td>
+</tr>
+<tr>
+<td>removal, <code>single_subtree</code></td>
+<td><strong>9.26</strong></td>
+<td><strong>9.01</strong></td>
+<td><strong>9.03</strong></td>
+<td><strong>8.97</strong></td>
+</tr>
+<tr>
+<td>removal, <code>single_domain</code></td>
+<td>9.87</td>
+<td>9.70</td>
+<td>9.58</td>
+<td>9.68</td>
+</tr>
+<tr>
+<td>removal, <code>multi_domain</code></td>
+<td>9.85</td>
+<td>9.68</td>
+<td>9.60</td>
+<td>9.70</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_topology_(add|remove_hit)/' --cols priority --metrics best_ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>An idle poll, a pair, and a mixed workload.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>single_subtree</code></th>
+<th><code>single_domain</code></th>
+<th><code>multi_domain</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>remove_miss</code></td>
+<td><strong>2.56</strong></td>
+<td>5.49</td>
+<td>5.47</td>
+</tr>
+<tr>
+<td>pair, empty</td>
+<td><strong>18.33</strong></td>
+<td>18.90</td>
+<td>19.12</td>
+</tr>
+<tr>
+<td>pair, resident 63</td>
+<td><strong>12.67</strong></td>
+<td>13.08</td>
+<td>13.20</td>
+</tr>
+<tr>
+<td>mix 0, all <code>normal</code></td>
+<td><strong>12.40</strong></td>
+<td>13.29</td>
+<td>13.25</td>
+</tr>
+<tr>
+<td>mix 1, <code>mixed</code></td>
+<td><strong>21.91</strong></td>
+<td>24.86</td>
+<td>27.35</td>
+</tr>
+<tr>
+<td>mix 2, <code>spread</code></td>
+<td><strong>23.91</strong></td>
+<td>27.02</td>
+<td>29.22</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_topology_(remove_miss|pair|mix)/' --cols resident,mix,topology \
+    --metrics best_ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>On M1 Max, <code>single_subtree</code> cuts mixed-workload time by 11.9% (<code>mix:1</code>) and 11.5% (<code>mix:2</code>) and cuts removal time by 5.7% to 7.3%.</strong> <code>multi_domain</code> adds 10.0% to <code>mix:1</code> and 8.1% to <code>mix:2</code>, and stays within 0.22ns of <code>single_domain</code> on every other row.</p>
+<h3 id="zen-one-thread">Zen+: one thread<a class="headerlink" href="#zen-one-thread" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>An add and a removal at each priority.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>priority 0</th>
+<th>priority 1</th>
+<th>priority 2</th>
+<th>priority 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add, <code>single_subtree</code></td>
+<td><strong>7.91~[8.79]</strong></td>
+<td>8.74</td>
+<td><strong>8.74</strong></td>
+<td>8.64</td>
+</tr>
+<tr>
+<td>add, <code>single_domain</code></td>
+<td>7.96~[8.89]</td>
+<td><strong>8.06~[8.89]</strong></td>
+<td>8.84</td>
+<td><strong>8.06~[8.84]</strong></td>
+</tr>
+<tr>
+<td>add, <code>multi_domain</code></td>
+<td>9.03~[9.57]</td>
+<td>8.94~[9.42]</td>
+<td>8.98~[9.57]</td>
+<td>9.03</td>
+</tr>
+<tr>
+<td>removal, <code>single_subtree</code></td>
+<td><strong>9.28</strong></td>
+<td><strong>9.33</strong></td>
+<td><strong>9.28</strong></td>
+<td><strong>9.28</strong></td>
+</tr>
+<tr>
+<td>removal, <code>single_domain</code></td>
+<td>9.77</td>
+<td>9.81</td>
+<td>9.81</td>
+<td>9.81</td>
+</tr>
+<tr>
+<td>removal, <code>multi_domain</code></td>
+<td>9.77</td>
+<td>9.77</td>
+<td>9.81</td>
+<td>9.81</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_topology_(add|remove_hit)/' --cols priority --metrics best_ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>The idle poll, the pair, and the three mixes.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>single_subtree</code></th>
+<th><code>single_domain</code></th>
+<th><code>multi_domain</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bm_topology_remove_miss</code></td>
+<td>2.54</td>
+<td>2.39</td>
+<td><strong>2.29</strong></td>
+</tr>
+<tr>
+<td><code>bm_topology_pair</code>, <code>resident:0</code></td>
+<td><strong>21.58</strong></td>
+<td>21.58~[23.68]</td>
+<td>21.58~[23.68]</td>
+</tr>
+<tr>
+<td><code>bm_topology_pair</code>, <code>resident:63</code></td>
+<td>14.79</td>
+<td>14.60~[15.43]</td>
+<td><strong>14.40~[15.43]</strong></td>
+</tr>
+<tr>
+<td><code>bm_topology_mix</code>, <code>mix:0</code></td>
+<td><strong>16.12</strong></td>
+<td>16.41</td>
+<td>16.41</td>
+</tr>
+<tr>
+<td><code>bm_topology_mix</code>, <code>mix:1</code></td>
+<td><strong>25.49</strong></td>
+<td>35.28~[38.78]</td>
+<td>46.41</td>
+</tr>
+<tr>
+<td><code>bm_topology_mix</code>, <code>mix:2</code></td>
+<td><strong>26.29</strong></td>
+<td>37.01</td>
+<td>48.66</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_topology_(remove_miss|pair|mix)/' --cols resident,mix,topology \
+    --metrics best_ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>Each level above the subtree adds about the same cost to <code>mix:1</code> and <code>mix:2</code>.</strong> Without the root level, <code>mix:1</code> is 9.79ns faster and <code>mix:2</code> is 10.72ns faster. With a domain level above the root, they are 11.13ns and 11.65ns slower. <code>mix:0</code> (all <code>normal</code>) stays within 1.8% across all three arms. In a mixed workload, each priority empties often; every empty-to-occupied transition clears and sets the bit at each upper level, with one read-modify-write per side plus a re-check on clear. No hardware counter confirms this directly, but the measured times agree.</p>
+<p><strong>A single-priority removal does not pay for the extra levels.</strong> <code>single_subtree</code> saves 0.48ns to 0.53ns at every priority because it skips the root-mask cross-check. <code>multi_domain</code> matches <code>single_domain</code> because its fast-path walk performs the same loads.</p>
+<p><strong>The idle poll varies with binary code layout rather than topology.</strong> The miss path runs the same eight loads and tests in <code>single_domain</code> and <code>multi_domain</code>, and differs only in the final branch placement.</p>
+<p><code>bm_topology_add</code> and <code>bm_topology_pair</code> match across all three arms within round variance.</p>
+<h3 id="both-machines-one-thread">Both machines: one thread<a class="headerlink" href="#both-machines-one-thread" title="Permanent link">&para;</a></h3>
+<p>Both machines show the same trend with different magnitudes. <code>single_subtree</code> cuts mixed-workload time by <a href="#m1-max-one-thread">11.5% to 11.9% on the M1 Max</a> and by <a href="#zen-one-thread">27.7% to 29.0% on Zen+</a>. <code>multi_domain</code> adds <a href="#m1-max-one-thread">8.1% to 10.0% on the M1 Max</a> and <a href="#zen-one-thread">31.5% on Zen+</a>.</p>
+<h2 id="n-producers-one-consumer">N producers, one consumer<a class="headerlink" href="#n-producers-one-consumer" title="Permanent link">&para;</a></h2>
+<p><strong>Result: on M1 Max, one consumer with <code>single_subtree</code>, <code>one_subtree</code>, or <code>subtree_per_producer</code> stays level with or ahead of the queues at <code>mix:0</code> and <code>mix:1</code>.</strong> On Zen+, <code>single_subtree</code> beats <code>one_subtree</code> at every producer count on <code>mix:1</code>, beats every queue at <code>mix:0</code> up to 4 producers, and trails the per-producer queues from 4 or 8 producers onward.</p>
+<p>N producers add joblets while one consumer removes, dispatches, and returns each joblet to its producer. This models a single-thread priority consumer fed by multiple producer threads. Each producer owns 32 joblets and re-adds one only after the consumer returns it, so every arm shares the same flow control of at most 32 joblets per producer. Priorities come from <a href="../priorities/">the mixed workload</a>: <code>mix:1</code> is the realistic mix and <code>mix:0</code> (all <code>normal</code>) is the control. Each joblet occupies its own cache line because every joblet crosses between producer and consumer. See <code>bench/sources/bench_mpsc_workload.h</code>.</p>
+<p>The benchmark compares six structures:</p>
+<ul>
+<li><strong>joblet, <code>structure:single_subtree</code></strong>: single-subtree tree shared by all threads.</li>
+<li><strong>joblet, <code>structure:one_subtree</code></strong>: default <code>tree_t</code> with one subtree shared by all threads; differs from <code>single_subtree</code> only by the root level.</li>
+<li><strong>joblet, <code>structure:subtree_per_producer</code></strong>: default <code>tree_t</code> with one subtree per thread. Each producer adds to its own subtree, and the consumer steals every item.</li>
+<li><strong>tbb, <code>queues:per_priority</code> and <code>structure:shared</code></strong>: one <code>tbb::concurrent_queue</code> per priority shared by all producers, popped in priority order. Direct rival to <code>single_subtree</code>.</li>
+<li><strong>tbb, <code>queues:per_priority</code> and <code>structure:per_producer</code></strong>: one queue per producer and priority, scanned by priority. Direct rival to <code>subtree_per_producer</code>.</li>
+<li><strong>tbb, <code>queues:masked</code> and <code>structure:per_producer</code></strong>: the same per-producer queues with one bitmask per priority to skip empty queues, like joblet's root masks.</li>
+</ul>
+<p><strong><code>items_per_second</code> measures consumer throughput.</strong> Two ratios identify the bottleneck: <code>miss_pct</code> is the fraction of empty consumer polls (producers lag), and <code>stall_pct</code> is the fraction of producer adds that wait for a returned joblet (consumer lags).</p>
+<p><strong>Latency measures add-to-dispatch time</strong> sampled on 1 in 16 adds in a per-priority histogram. Strict priority order serves <code>realtime</code> first and <code>low</code> last, so <code>realtime_p99_ns</code> shows the priority guarantee and <code>low_p99_ns</code> shows its tail cost. A <code>low</code> joblet can wait while producers fill their 32-item windows, so its tail can exceed the 16us histogram range, which then reports the largest sample.</p>
+<h3 id="m1-max-n-producers">M1 Max: N producers<a class="headerlink" href="#m1-max-n-producers" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>The realistic mix.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>producers 1</th>
+<th>producers 2</th>
+<th>producers 4</th>
+<th>producers 7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet mix:1 structure:single_subtree</td>
+<td>9918065~[8261222] / 1083~[1167] / 478125~[617125] / 10.88~[20.55] / 52.63</td>
+<td>7689198~[7014979] / 1208 / 1696000~[1992291] / 0.8214~[1.30] / 49.60</td>
+<td>6977997 / 1208 / 3911417~[5289333] / 0.0036~[0.0075] / 48.38</td>
+<td>6047741~[5454433] / 1333 / 7214000~[11535834] / 0~[0.0002] / 47.65</td>
+</tr>
+<tr>
+<td>joblet mix:1 structure:one_subtree</td>
+<td>7925346~[7506668] / 1292~[1416] / 677291~[908583] / 9.57~[12.39] / 54.12</td>
+<td>6800552 / 1334 / 1505375~[1947459] / 0.3456~[0.5136] / 53.94</td>
+<td>5669929 / 1417 / 4865250~[5491625] / 0.0010~[0.0070] / 52.43</td>
+<td>5097993~[4683776] / 1500~[1708] / 10361084~[16632166] / 0~[0.0008] / 51.89</td>
+</tr>
+<tr>
+<td>joblet mix:1 structure:subtree_per_producer</td>
+<td>8051652~[7430238] / 1417 / 619292~[751500] / 9.85~[13.32] / 54.79</td>
+<td>6173610 / 1500~[1625] / 16165667 / 0.5379~[0.6894] / 54.25</td>
+<td>5957399 / 1541~[2333] / 31412708~[43353167] / 0.0065~[0.0142] / 54.45</td>
+<td>4456810~[3014633] / 1708~[2750] / 89856708~[137923291] / 0~[0.0015] / 51.71</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:per_priority structure:shared</td>
+<td>8244278~[7558257] / 875.0 / 1042~[1459] / 62.55 / 0.0188~[0.0210]</td>
+<td>8479560~[7682625] / 1000 / 103584~[124208] / 0.5346~[0.6372] / 23.54</td>
+<td>4885573~[4640987] / 1125 / 200000~[269833] / 0~[0.0033] / 52.88</td>
+<td>3914665 / 1167 / 490792~[807916] / 0~[0.0005] / 72.62</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:per_priority structure:per_producer</td>
+<td>8380109~[7883724] / 875.0~[1000] / 959.0~[1375] / 51.38 / 0.0143~[0.0234]</td>
+<td>10756782~[9599304] / 958.0~[1083] / 211625~[375958] / 0.1834~[0.2259] / 18.40~[20.13]</td>
+<td>7892622~[7338570] / 1000~[1625] / 75513000~[200031375] / 0 / 11.39~[12.09]</td>
+<td>7013489~[3077578] / 1125~[1333] / 12811125~[200053042] / 0 / 5.23~[5.88]</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:masked structure:per_producer</td>
+<td>7000353~[6110566] / 1125~[1334] / 3709~[5458] / 49.78 / 0.0468~[0.0671]</td>
+<td>7210388~[6664316] / 1500~[1625] / 569458~[665708] / 0.5053~[0.5683] / 12.70~[13.36]</td>
+<td>6445328~[5836421] / 1500 / 81226333~[199967834] / 0.0011~[0.0094] / 11.17~[12.16]</td>
+<td>9597337~[5442923] / 750.0~[1542] / 55455417~[200003625] / 0.0022~[0.0048] / 16.06~[17.03]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_(mpsc|tbb_q_mpsc)/.*mix:1/' --cols producers \
+    --metrics items_per_second,realtime_p99_ns,low_p99_ns,miss_pct,stall_pct --rounds 3
+</code></pre></div>
+<p><strong>The control, every joblet <code>normal</code>.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>producers 1</th>
+<th>producers 2</th>
+<th>producers 4</th>
+<th>producers 7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet mix:0 structure:single_subtree</td>
+<td>15304956~[14103183] / 7250 / 9.76~[13.31] / 53.83</td>
+<td>13834098 / 16375~[64750] / 0.5020~[0.6642] / 46.25</td>
+<td>11859327 / 71375~[107333] / 0.0050~[0.0068] / 37.54</td>
+<td>10883829~[10045773] / 248750~[279458] / 0 / 34.32~[38.53]</td>
+</tr>
+<tr>
+<td>joblet mix:0 structure:one_subtree</td>
+<td>15633932~[12538502] / 7084~[7500] / 4.53~[8.54] / 49.32~[52.96]</td>
+<td>13514686 / 60500~[72292] / 0.1965~[0.3162] / 44.07~[47.16]</td>
+<td>11562254~[9650488] / 91959~[4417250] / 0.0033~[2.37] / 36.81</td>
+<td>11232077~[7987638] / 211334~[366125] / 0~[0.0010] / 32.08~[36.30]</td>
+</tr>
+<tr>
+<td>joblet mix:0 structure:subtree_per_producer</td>
+<td>17730351~[13389193] / 5375~[7416] / 4.30~[6.78] / 45.49~[50.93]</td>
+<td>12506386~[11166905] / 7916~[9958] / 0.2863~[0.3940] / 45.96~[48.43]</td>
+<td>11195907~[10294432] / 7792~[9291] / 0~[0.0029] / 43.78</td>
+<td>12933411~[7270510] / 7500~[15084] / 0~[0.0004] / 32.29~[47.10]</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:per_priority structure:shared</td>
+<td>8272701~[7470366] / 875.0~[1250] / 61.30 / 0.0095~[0.0170]</td>
+<td>10406616~[8396044] / 61875~[94083] / 0.7705~[1.05] / 4.63~[6.45]</td>
+<td>5630161 / 83792~[91750] / 0~[0.0095] / 58.14</td>
+<td>4826279 / 511000~[2468750] / 0~[0.0017] / 72.29</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:per_priority structure:per_producer</td>
+<td>8215579 / 834.0~[1083] / 57.22 / 0.0145~[0.0188]</td>
+<td>10000205~[9458501] / 78916~[203750] / 0.3767~[0.4354] / 19.46</td>
+<td>7300563 / 90269750~[200048583] / 0~[0.0037] / 16.83~[18.53]</td>
+<td>9591394~[3469606] / 7000~[12750] / 0 / 0.2017~[0.3380]</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:masked structure:per_producer</td>
+<td>6062554~[5500755] / 1208~[1500] / 34.12~[39.87] / 0.0184~[0.0260]</td>
+<td>5704784~[5319263] / 437000~[544709] / 0.4617~[0.6594] / 3.03~[3.73]</td>
+<td>5058711~[4687985] / 44884208~[200044792] / 0.0044~[0.0092] / 2.84~[3.02]</td>
+<td>8036680~[1928190] / 200006792 / 0.0004~[0.0012] / 3.07~[3.96]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_(mpsc|tbb_q_mpsc)/.*mix:0/' --cols producers \
+    --metrics items_per_second,p99_ns,miss_pct,stall_pct --rounds 3
+</code></pre></div>
+<p><strong>On <code>mix:0</code> (all <code>normal</code>), all three joblet structures lead every queue at every producer count</strong> (10.9M to 17.7M ops/s against 4.8M to 10.4M). On <code>mix:1</code>, <code>single_subtree</code> beats <code>one_subtree</code> at every producer count (6.05M to 9.92M against 5.10M to 7.93M) and leads every arm at 1 producer; from 2 to 7 producers, per-producer queues reach higher peak throughput (7.01M to 10.76M) with wider multi-round spread.</p>
+<h3 id="zen-n-producers">Zen+: N producers<a class="headerlink" href="#zen-n-producers" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>The realistic mix.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>producers 1</th>
+<th>producers 2</th>
+<th>producers 4</th>
+<th>producers 8</th>
+<th>producers 16</th>
+<th>producers 24</th>
+<th>producers 31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet mix:1 structure:single_subtree</td>
+<td>8447215 / 500.0 / 217200~[504400] / 7.14~[8.60] / 2.21~[2.63]</td>
+<td>8725587 / 500.0 / 1075700~[1327500] / 0.1442~[0.5400] / 10.74</td>
+<td>6653582~[6133408] / 1500~[1900] / 13906000~[15977600] / 0~[0.0035] / 11.89~[12.53]</td>
+<td>4510206~[3998716] / 2100~[2300] / 27554300~[35243300] / 0 / 12.34~[12.98]</td>
+<td>3246948~[2665339] / 2600 / 51464300~[82780300] / 0 / 14.03~[15.35]</td>
+<td>4612188~[3854580] / 2400 / 65687000~[102737200] / 0 / 12.06~[13.45]</td>
+<td>3908825~[3431868] / 2600 / 79436600~[112700600] / 0 / 12.47</td>
+</tr>
+<tr>
+<td>joblet mix:1 structure:one_subtree</td>
+<td>8306181~[7707512] / 500.0 / 112900~[1615800] / 8.40~[23.71] / 0.0413~[1.51]</td>
+<td>8170114 / 500.0 / 1905700~[2229300] / 0.0937~[0.1917] / 8.87~[9.89]</td>
+<td>6183584 / 1800~[2100] / 10994400~[12460200] / 0~[0.0019] / 11.01</td>
+<td>3851785~[3528377] / 2500~[2700] / 22033200~[32560800] / 0 / 11.78</td>
+<td>2763298~[2621494] / 2800 / 50837100~[77920100] / 0 / 14.11</td>
+<td>3474205~[3043965] / 2700 / 75391400~[110848400] / 0 / 12.86</td>
+<td>2751651~[2373666] / 2900 / 77596400~[95073400] / 0 / 13.29~[14.21]</td>
+</tr>
+<tr>
+<td>joblet mix:1 structure:subtree_per_producer</td>
+<td>7895418~[7393581] / 500.0~[600.0] / 298200~[4184200] / 6.25~[7.22] / 2.40~[2.65]</td>
+<td>7882458 / 500.0~[600.0] / 13425000~[34899400] / 0.0544~[0.3231] / 2.19~[3.32]</td>
+<td>5509636~[5199697] / 2100~[2300] / 46063400~[87368000] / 0~[0.0043] / 2.82~[3.78]</td>
+<td>6702107~[3405919] / 1700~[2800] / 120427000~[146612100] / 0 / 2.98~[4.65]</td>
+<td>2035816~[1594654] / 3000 / 168504800~[186865500] / 0 / 28.98~[36.97]</td>
+<td>9117057~[3054922] / 2400~[2900] / 199200900 / 0 / 11.22~[33.87]</td>
+<td>5955861~[2230639] / 2700~[3100] / 193075700 / 0 / 13.45~[28.67]</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:per_priority structure:shared</td>
+<td>7623430 / 400.0 / 4300 / 7.26~[7.78] / 0.0029~[0.0071]</td>
+<td>8842626 / 400.0 / 141900~[224300] / 0.0050~[0.0119] / 29.25</td>
+<td>3465424 / 1600~[1800] / 173100~[223500] / 0~[0.0046] / 57.98</td>
+<td>2139151 / 2100 / 493400~[604500] / 0 / 76.90</td>
+<td>1538294 / 2200 / 1224500~[2808100] / 0 / 88.52</td>
+<td>1619427 / 2200 / 1713300~[2918100] / 0 / 89.62</td>
+<td>1511862 / 2200 / 3866600~[5569700] / 0 / 80.44~[89.14]</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:per_priority structure:per_producer</td>
+<td>8471839 / 400.0 / 14700 / 0.9587~[1.05] / 0.4017~[0.4876]</td>
+<td>8149716 / 400.0 / 16100~[44057800] / 0.0002~[0.0080] / 1.15~[1.69]</td>
+<td>7697565 / 400.0 / 46062400~[200018300] / 0~[0.0001] / 3.32~[3.95]</td>
+<td>6799476~[6390348] / 400.0 / 220600~[199985200] / 0 / 8.64~[12.30]</td>
+<td>5542890 / 400.0~[500.0] / 713300~[200023100] / 0 / 27.19~[32.84]</td>
+<td>4464773 / 500.0 / 1169200~[165974000] / 0 / 66.23~[75.58]</td>
+<td>3445805 / 500.0 / 1947700~[3718800] / 0 / 85.32</td>
+</tr>
+<tr>
+<td>tbb queue mix:1 queues:masked structure:per_producer</td>
+<td>6961919 / 500.0 / 1200~[2200] / 20.98~[32.36] / 0.0056~[0.0070]</td>
+<td>8381262 / 500.0 / 258500~[518300] / 0.0137~[0.0704] / 8.07~[12.41]</td>
+<td>8411332~[8001041] / 500.0 / 181200~[200000800] / 0.0000~[0.0025] / 7.58~[12.63]</td>
+<td>8416534 / 500.0 / 199997200 / 0 / 12.36~[13.30]</td>
+<td>6070309 / 500.0 / 70088800~[200006200] / 0 / 11.31~[13.11]</td>
+<td>6190560 / 500.0 / 74808900~[199937600] / 0 / 8.92~[13.11]</td>
+<td>6128088 / 500.0 / 38038800~[89142300] / 0 / 10.74~[12.59]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_(mpsc|tbb_q_mpsc)/.*mix:1/' --cols producers \
+    --metrics items_per_second,realtime_p99_ns,low_p99_ns,miss_pct,stall_pct --rounds 3
+</code></pre></div>
+<p><strong>The control, every joblet <code>normal</code>.</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>producers 1</th>
+<th>producers 2</th>
+<th>producers 4</th>
+<th>producers 8</th>
+<th>producers 16</th>
+<th>producers 24</th>
+<th>producers 31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet mix:0 structure:single_subtree</td>
+<td>14162161 / 2900 / 4.78~[8.16] / 0.7875~[0.8606]</td>
+<td>16845594 / 6800 / 0.0652~[0.1432] / 3.04</td>
+<td>11867674~[11083863] / 92300~[143700] / 0.0003~[0.0256] / 4.45~[4.68]</td>
+<td>7793499~[7106805] / 143600~[198600] / 0 / 5.06</td>
+<td>5205461 / 390800~[633300] / 0 / 5.67</td>
+<td>5717914~[5438315] / 523100~[2257500] / 0 / 5.95</td>
+<td>5433541 / 919800~[3928800] / 0 / 6.09</td>
+</tr>
+<tr>
+<td>joblet mix:0 structure:one_subtree</td>
+<td>14842510~[13989820] / 2900 / 3.28~[4.14] / 0.3306~[1.78]</td>
+<td>16778160 / 6800 / 0.0697~[0.4568] / 3.06~[3.32]</td>
+<td>12053708 / 138500~[607900] / 0.0012~[0.0013] / 4.25</td>
+<td>7367629 / 157000~[648200] / 0 / 5.01</td>
+<td>5076501 / 406800~[1002100] / 0 / 5.68</td>
+<td>5567713 / 546100~[889700] / 0 / 6.03</td>
+<td>5233143 / 3445600~[5352800] / 0 / 6.01</td>
+</tr>
+<tr>
+<td>joblet mix:0 structure:subtree_per_producer</td>
+<td>15033361 / 2900 / 4.87~[5.81] / 0.8088~[1.95]</td>
+<td>13534596 / 3700~[6100] / 0.0509~[0.0684] / 1.95~[2.62]</td>
+<td>8002578~[6225158] / 11100~[13000] / 0~[0.0018] / 2.68~[3.70]</td>
+<td>6718798~[4039048] / 12700~[14700] / 0 / 3.39~[3.62]</td>
+<td>2292748~[1966256] / 143090100~[198284400] / 0 / 31.61~[35.79]</td>
+<td>3074317~[2472774] / 97842100~[124287700] / 0 / 25.76~[28.83]</td>
+<td>7508564~[3223519] / 136186200~[147768300] / 0 / 14.35~[29.65]</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:per_priority structure:shared</td>
+<td>7263706 / 400.0 / 13.94~[15.36] / 0.0016~[0.0042]</td>
+<td>11185803 / 800.0~[900.0] / 0.0348~[0.0616] / 0.0038~[0.0059]</td>
+<td>5290497~[4891369] / 76200~[200300] / 0~[0.0002] / 55.52~[59.55]</td>
+<td>3430227~[3247083] / 121800~[200300] / 0 / 68.08</td>
+<td>2345609 / 271300~[367600] / 0 / 74.03</td>
+<td>2421870 / 411800~[678900] / 0 / 76.84</td>
+<td>2158799 / 2617400~[5272200] / 0 / 79.71</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:per_priority structure:per_producer</td>
+<td>8254882 / 400.0 / 2.94~[5.77] / 0.0025~[0.0183]</td>
+<td>8560535 / 731500~[4937000] / 0.0031~[0.0052] / 1.01~[1.50]</td>
+<td>8720542 / 600.0~[700.0] / 0~[0.0027] / 0.3375~[0.4792]</td>
+<td>8722690 / 600.0~[800.0] / 0 / 0.0222~[0.0705]</td>
+<td>7673068 / 4300~[4600] / 0 / 2.72~[3.46]</td>
+<td>5660255~[5216239] / 6100~[6500] / 0 / 27.38~[50.28]</td>
+<td>4149476~[3690916] / 8900~[9600] / 0 / 91.27</td>
+</tr>
+<tr>
+<td>tbb queue mix:0 queues:masked structure:per_producer</td>
+<td>6374082 / 400.0 / 45.20~[50.38] / 0.0032~[0.0035]</td>
+<td>8109921~[7545499] / 48400~[141900] / 0.1141~[0.3631] / 9.08~[10.24]</td>
+<td>8065856 / 136397500~[200008300] / 0~[0.0031] / 9.28~[10.90]</td>
+<td>8121583 / 136659100~[200009100] / 0 / 9.37~[9.95]</td>
+<td>7225856 / 1000~[1100] / 0 / 0.0360~[0.1593]</td>
+<td>6789697~[6070419] / 700.0~[1700] / 0 / 0.0533~[0.2000]</td>
+<td>6012543 / 2100~[2600] / 0 / 0.2370~[0.3579]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_(mpsc|tbb_q_mpsc)/.*mix:0/' --cols producers \
+    --metrics items_per_second,p99_ns,miss_pct,stall_pct --rounds 3
+</code></pre></div>
+<p><strong>On Zen+ at <code>mix:1</code>, <code>single_subtree</code> beats <code>one_subtree</code> by 1.7% to 42.1% at every producer count.</strong> Both beat the shared queue from 4 producers onward, where <code>tbb</code> <code>shared</code> drops to 1.51M items/s. The per-producer masked queue holds 6.07M to 8.42M items/s from 2 to 31 producers, ahead of <code>single_subtree</code> from 4 producers. At <code>mix:0</code>, <code>single_subtree</code> and <code>one_subtree</code> stay within 5.8% of each other and beat every queue up to 4 producers, before the per-producer queues take the lead at 8 producers.</p>
+<h3 id="both-machines-n-producers">Both machines: N producers<a class="headerlink" href="#both-machines-n-producers" title="Permanent link">&para;</a></h3>
+<p>Both machines show the same pattern: <code>single_subtree</code> removes the root-level cost from <code>one_subtree</code> on <code>mix:1</code> and stays within 6% of it on <code>mix:0</code> (<a href="#m1-max-n-producers">M1 Max</a>, <a href="#zen-n-producers">Zen+</a>). On <code>mix:0</code>, joblet leads every queue across all producer counts on <a href="#m1-max-n-producers">the M1 Max</a> and up to 4 producers on <a href="#zen-n-producers">Zen+</a>.</p>
+<h2 id="what-a-level-of-domains-costs-and-saves">What a level of domains costs and saves<a class="headerlink" href="#what-a-level-of-domains-costs-and-saves" title="Permanent link">&para;</a></h2>
+<p><strong>Result on Zen+: one domain per CCX cuts <code>stencil</code> traversal time by 17.6% to 35.8% and <code>random</code> by 16.7% to 20.7%.</strong> On those two shapes, the domain level itself adds up to 26.3% when all subtrees share one domain. <code>independent</code> and <code>all_to_all</code> do not move. Mixed workloads shift from 2.2% faster to 2.5% slower at 16 threads, and from 1.1% faster to 3.9% slower at 32 threads. A steal costs 1.37ns more (+9.7%) in both domain layouts. On <code>stencil</code>, where <code>single_domain</code> trails a per-thread queue, one domain per CCX beats that queue by 5.6% to 80.6% in the same pass. On M1 Max, macOS does not pin threads to clusters, so <code>multi_ccx</code> stays close to <code>single_domain</code> on most shapes.</p>
+<p>Each row mirrors a benchmark from <a href="../task_graph/">task_graph.md</a>, <a href="../priorities/">priorities.md</a>, or <a href="../one_operation/">one_operation.md</a> across four arms:</p>
+<ul>
+<li><strong><code>topology:single_domain</code></strong>: default <code>tree_t</code> with worker <code>i</code> on subtree <code>i</code>.</li>
+<li><strong><code>topology:single_domain_grouped</code></strong>: default <code>tree_t</code> with workers on the same L3 placed on consecutive subtrees. Because pin order fills one thread per physical core first, this matches <code>single_domain</code> at 16 threads on Zen+, while at 32 threads CCX 0 holds workers 0 to 3 and 16 to 19. Domain trees require consecutive subtrees per domain, so this arm isolates the effect of thread-to-subtree order at 32 threads.</li>
+<li><strong><code>topology:multi_one_domain</code></strong>: domain tree with all subtrees in one domain and grouped order. It pays the domain-level cost without any locality gain.</li>
+<li><strong><code>topology:multi_ccx</code></strong>: domain tree with one domain per L3 and grouped order: four domains on Zen+ (4 subtrees each at 16 threads, 8 at 32). A write reaches the top masks only when an entire CCX transitions between empty and occupied.</li>
+</ul>
+<p>The benchmark rows:</p>
+<ul>
+<li><strong><code>bm_domain_graph</code></strong>: <code>bm_task_graph</code> at 16 and 32 threads across all four shapes, weights 0 and 64, <code>batched:0</code> (32768 nodes). Reports <code>traversal_us</code> / <code>miss_pct</code>.</li>
+<li><strong><code>bm_domain_mix</code></strong>: <code>bm_priority_mix</code> at 16 and 32 threads across all three mixes. Reports <code>best_ns_per_op</code> / <code>max_retries</code>.</li>
+<li><strong><code>bm_domain_steal</code></strong>: <code>bm_remove_steal</code> with two threads on one CCX (one fills, one steals all). Compares <code>single_domain</code>, <code>multi_one_domain</code>, and <code>multi_per_thread</code> (one domain per subtree) in <code>best_ns_per_op</code>.</li>
+<li><strong><code>bm_tbb_q_graph_dag/queues:per_thread</code></strong>: per-thread queue baseline for <code>stencil</code> and <code>random</code> from <a href="../task_graph/">task_graph.md</a> (requires <code>-compare_tbb</code>). Runs in the same pass as the four tree arms so cells compare directly.</li>
+</ul>
+<h3 id="m1-max-domains">M1 Max: domains<a class="headerlink" href="#m1-max-domains" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>Task graphs</strong>, microseconds a traversal / <code>miss_pct</code>:</p>
+<p><strong><code>independent</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 4</th>
+<th>threads 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>177.2 / 0.7050~[0.7580]</td>
+<td><strong>96.33</strong> / 1.95~[2.98]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>177.9 / 0.7163</td>
+<td>97.62 / 3.73~[4.75]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td><strong>176.0</strong> / 0.7268</td>
+<td>98.00 / 2.20~[2.42]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td>176.1 / 0.6723</td>
+<td>97.71 / 2.02~[6.70]</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>1076 / 0.5044~[0.5948]</td>
+<td>560.2 / 2.63~[4.15]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td><strong>1071</strong> / 0.5133~[0.6052]</td>
+<td><strong>559.2</strong> / 3.13~[25.10]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>1074 / 0.5223~[0.6296]</td>
+<td>563.7 / 2.57~[5.56]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td>1079 / 0.4782~[0.6283]</td>
+<td>563.0 / 2.93~[3.52]</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>stencil</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 4</th>
+<th>threads 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td><strong>448.2~[492.8]</strong> / 0.5025~[0.5939]</td>
+<td>699.7~[769.4] / 3.20~[13.64]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>471.5~[504.8] / 0.5178~[0.5737]</td>
+<td>671.3~[730.4] / 4.66~[39.06]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>466.1 / 0.5343~[0.7050]</td>
+<td><strong>666.8</strong> / 2.97~[4.43]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td>479.5 / 0.6276~[0.6636]</td>
+<td>712.3 / 2.95~[7.49]</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>1092 / 0.5673~[0.7512]</td>
+<td>1020 / 4.59~[15.93]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>1095 / 0.4367~[0.5399]</td>
+<td>892.1~[980.9] / 4.22~[61.50]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>1095 / 0.6444~[0.8385]</td>
+<td>954.4~[1045] / 6.37~[10.21]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>1086</strong> / 0.6482~[1.11]</td>
+<td><strong>876.4~[1038]</strong> / 4.60~[34.36]</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>all_to_all</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 4</th>
+<th>threads 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td><strong>17291~[28416]</strong> / 30.17~[41.10]</td>
+<td>28339 / 81.95~[86.35]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>28248 / 37.61~[41.97]</td>
+<td><strong>28277</strong> / 82.70~[98.00]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>20832~[30786] / 33.59~[43.54]</td>
+<td>28395 / 80.91</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td>24055~[27886] / 37.95</td>
+<td>28525 / 80.13</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>23839~[31161] / 31.79~[41.04]</td>
+<td>29058 / 79.80~[86.87]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>27712~[33246] / 37.54</td>
+<td>28710 / 81.56~[89.87]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td><strong>20426~[31387]</strong> / 37.71</td>
+<td>28747 / 85.04~[91.31]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td>22297~[25800] / 37.49</td>
+<td><strong>28569</strong> / 82.80~[97.12]</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>random</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 4</th>
+<th>threads 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>1088 / 1.17~[1.41]</td>
+<td>2056 / 18.48~[24.89]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>1102 / 0.9259~[1.43]</td>
+<td>2058 / 15.66~[49.19]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td><strong>1076</strong> / 1.45~[1.65]</td>
+<td>2064 / 9.74~[24.83]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>1076</strong> / 1.24~[1.69]</td>
+<td><strong>2048</strong> / 19.61~[64.44]</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>1479 / 0.7176~[1.39]</td>
+<td>2236 / 16.24~[17.72]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>1476 / 1.01~[1.43]</td>
+<td>2202 / 17.07~[59.42]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td><strong>1441</strong> / 1.10~[1.37]</td>
+<td>2204 / 18.46~[35.99]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td>1442 / 1.16~[1.28]</td>
+<td><strong>2200</strong> / 20.97~[40.85]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_graph/' --cols threads --metrics traversal_us,miss_pct --rounds 3 --markdown
+</code></pre></div>
+<p><strong>Mixed priorities</strong>, nanoseconds an operation / <code>max_retries</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 4</th>
+<th>threads 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblets:64 mix:0 topology:multi_ccx</td>
+<td>3.48 / 0</td>
+<td>1.77 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:0 topology:multi_one_domain</td>
+<td>3.47 / 0</td>
+<td>1.76 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:0 topology:single_domain</td>
+<td>3.47 / 0</td>
+<td>1.76 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:0 topology:single_domain_grouped</td>
+<td>3.47 / 0</td>
+<td>1.77 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:1 topology:multi_ccx</td>
+<td>68.51~[73.51] / 0</td>
+<td>94.52 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:1 topology:multi_one_domain</td>
+<td>72.00 / 0</td>
+<td>93.68 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:1 topology:single_domain</td>
+<td>57.11~[62.22] / 0</td>
+<td>86.27 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:1 topology:single_domain_grouped</td>
+<td>59.25~[63.44] / 0</td>
+<td>85.47 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:2 topology:multi_ccx</td>
+<td>74.37~[87.78] / 0</td>
+<td>103.0 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:2 topology:multi_one_domain</td>
+<td>79.40~[84.39] / 0</td>
+<td>103.3 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:2 topology:single_domain</td>
+<td>54.92~[66.71] / 0</td>
+<td>82.69 / 0</td>
+</tr>
+<tr>
+<td>joblets:64 mix:2 topology:single_domain_grouped</td>
+<td>64.48 / 0</td>
+<td>82.99 / 0</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_mix/' --cols threads --metrics best_ns_per_op,max_retries --rounds 3 --markdown
+</code></pre></div>
+<p><strong>Steal</strong>, nanoseconds a removal:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>topology multi_one_domain</th>
+<th>topology multi_per_thread</th>
+<th>topology single_domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bm_domain_steal</code></td>
+<td>14.16</td>
+<td>14.40</td>
+<td>13.53</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_steal/' --cols topology --metrics best_ns_per_op --rounds 5 --markdown
+</code></pre></div>
+<p><strong>On M1 Max, <code>multi_ccx</code> stays close to <code>single_domain</code> on <code>independent</code> and <code>random</code>, and cuts <code>stencil</code> time by 14.1% at 8 threads and weight 64.</strong> macOS does not pin threads to clusters. <code>multi_domain</code> adds 8.6% on <code>mix:1</code> and 24.6% on <code>mix:2</code> at 8 threads, and adds 0.63ns to 0.87ns to a steal.</p>
+<h3 id="zen-domains">Zen+: domains<a class="headerlink" href="#zen-domains" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong><code>independent</code></strong>, microseconds a traversal / <code>miss_pct</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td><strong>56.90~[69.60]</strong> / 6.46~[9.10]</td>
+<td>55.80 / 71.00~[75.23]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>64.20~[70.10] / 6.33~[8.92]</td>
+<td><strong>51.50~[58.80]</strong> / 78.31~[98.82]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>64.20~[73.20] / 8.42~[9.54]</td>
+<td>59.60 / 75.12~[81.98]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td>59.10~[67.90] / 5.98~[7.82]</td>
+<td>52.80 / 74.11~[84.73]</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>448.3 / 6.42~[11.34]</td>
+<td>289.0 / 88.54</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>445.8 / 5.75~[11.03]</td>
+<td>288.2 / 87.65~[94.44]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>445.3 / 7.18~[10.22]</td>
+<td>247.6 / 86.12~[97.65]</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>442.4~[464.8]</strong> / 6.54~[12.12]</td>
+<td><strong>244.5</strong> / 88.71</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>stencil</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>621.9 / 4.79~[6.99]</td>
+<td>627.7 / 94.96</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>636.8 / 4.24~[8.52]</td>
+<td>561.7 / 94.38</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>638.2 / 4.64~[7.16]</td>
+<td>709.7 / 93.74</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>504.3</strong> / 4.06~[5.54]</td>
+<td><strong>403.0~[427.2]</strong> / 94.58</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>1078 / 4.90~[7.96]</td>
+<td>977.5 / 96.32</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>1079 / 7.68~[30.81]</td>
+<td>902.1 / 88.11~[98.98]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>1108 / 5.63~[6.20]</td>
+<td>1108 / 96.43</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>888.1~[935.7]</strong> / 4.72~[4.99]</td>
+<td><strong>631.3~[669.7]</strong> / 95.25</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>all_to_all</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>27980 / 95.26</td>
+<td>21202 / 99.79</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>28343 / 95.16</td>
+<td>21379~[23466] / 99.15</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>27879 / 94.42</td>
+<td>20977~[23571] / 99.78</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>27680</strong> / 93.70</td>
+<td><strong>20929~[39527]</strong> / 99.75</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>27062 / 96.07</td>
+<td>21316 / 99.75</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>27811 / 96.37</td>
+<td>21174~[22287] / 99.85</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td><strong>26962</strong> / 95.39</td>
+<td>20849~[35691] / 99.75</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td>27073 / 95.14</td>
+<td><strong>20708~[35895]</strong> / 99.80</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>random</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>1939 / 24.88~[33.68]</td>
+<td>1639 / 96.33</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>1931 / 18.90~[27.71]</td>
+<td>1591 / 89.64~[97.38]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>2008 / 19.31~[36.21]</td>
+<td>2004 / 97.10</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>1558</strong> / 19.02~[27.47]</td>
+<td><strong>1313</strong> / 95.51</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>2401 / 23.90~[33.17]</td>
+<td>2021 / 97.26</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>2373 / 22.52~[28.42]</td>
+<td>1956 / 98.45</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>2518 / 23.37~[35.73]</td>
+<td>2420 / 98.32</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>2001</strong> / 21.81~[31.94]</td>
+<td><strong>1603</strong> / 98.08</td>
+</tr>
+</tbody>
+</table>
+<p>The four tables come from one command:</p>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_graph/' --cols threads --metrics traversal_us,miss_pct --rounds 3 --markdown
+</code></pre></div>
+<p><strong>The mixed workload</strong>, nanoseconds an operation / <code>max_retries</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, <code>mix:0</code></td>
+<td><strong>1.03</strong> / 0</td>
+<td>0.7715 / 0</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, <code>mix:0</code></td>
+<td>1.04 / 0</td>
+<td>0.7732 / 0</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, <code>mix:0</code></td>
+<td>1.04 / 0</td>
+<td>0.7747 / 0</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, <code>mix:0</code></td>
+<td>1.04 / 0</td>
+<td><strong>0.7711</strong> / 0</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, <code>mix:1</code></td>
+<td>173.7 / 0</td>
+<td>138.5 / 0</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, <code>mix:1</code></td>
+<td>173.9 / 0</td>
+<td><strong>136.3</strong> / 0</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, <code>mix:1</code></td>
+<td>209.7 / 0</td>
+<td>169.5 / 0</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, <code>mix:1</code></td>
+<td><strong>169.9</strong> / 0</td>
+<td>137.0 / 0</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, <code>mix:2</code></td>
+<td>182.9 / 0</td>
+<td>141.0 / 0</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, <code>mix:2</code></td>
+<td><strong>182.7</strong> / 0</td>
+<td><strong>138.9</strong> / 0</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, <code>mix:2</code></td>
+<td>216.5 / 0</td>
+<td>162.2 / 0</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, <code>mix:2</code></td>
+<td>187.5 / 0</td>
+<td>146.5~[159.3] / 0</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_mix/' --cols threads --metrics best_ns_per_op,max_retries --rounds 3 --markdown
+</code></pre></div>
+<p><strong>The steal</strong>, nanoseconds a removal:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>single_domain</code></th>
+<th><code>multi_one_domain</code></th>
+<th><code>multi_per_thread</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bm_domain_steal</code></td>
+<td><strong>14.11</strong></td>
+<td>15.48</td>
+<td>15.48</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_domain_steal/' --cols topology --metrics best_ns_per_op --rounds 5 --markdown
+</code></pre></div>
+<p><strong>Against the queue for each thread</strong>, microseconds a traversal / <code>miss_pct</code>, measured on 2026-12-08
+in a pass of its own. Every arm of the tree reads 4% to 10% slower here than in the tables above, so
+read this table against itself only.</p>
+<p><code>stencil</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>637.3 / 3.67~[8.97]</td>
+<td>624.6 / 86.42~[98.46]</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>628.9 / 4.78~[8.73]</td>
+<td>546.7~[579.1] / 93.10~[99.49]</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>608.5~[647.7] / 4.32~[6.68]</td>
+<td>711.3 / 95.35</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>481.9~[522.9]</strong> / 4.39~[5.00]</td>
+<td><strong>393.9~[430.4]</strong> / 92.30</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, weight 0</td>
+<td>562.3~[593.3] / 0.2020~[1.16]</td>
+<td>2034~[65821] / 99.39</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>1065 / 4.26~[9.14]</td>
+<td>991.0 / 97.86</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>1082 / 4.14~[4.84]</td>
+<td>892.9 / 95.93</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>1109 / 7.43~[9.74]</td>
+<td>1102 / 95.77</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>919.9</strong> / 5.22~[6.08]</td>
+<td><strong>656.1</strong> / 91.36~[98.95]</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, weight 64</td>
+<td>974.0 / 0.4265~[1.89]</td>
+<td>1077~[33511] / 99.29</td>
+</tr>
+</tbody>
+</table>
+<p><code>random</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>threads 16</th>
+<th>threads 32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_domain</code>, weight 0</td>
+<td>1931 / 22.75~[30.77]</td>
+<td>1671 / 97.55</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 0</td>
+<td>1896 / 23.67~[28.01]</td>
+<td>1602 / 97.45</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 0</td>
+<td>1997 / 21.25~[30.15]</td>
+<td>1989 / 96.91</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 0</td>
+<td><strong>1542</strong> / 19.21~[26.31]</td>
+<td><strong>1292</strong> / 96.67</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, weight 0</td>
+<td>2643 / 4.68~[8.53]</td>
+<td>13709~[159900] / 99.75</td>
+</tr>
+<tr>
+<td><code>single_domain</code>, weight 64</td>
+<td>2409 / 21.20~[23.73]</td>
+<td>2031 / 98.10</td>
+</tr>
+<tr>
+<td><code>single_domain_grouped</code>, weight 64</td>
+<td>2357 / 23.20~[34.61]</td>
+<td>1951 / 98.20</td>
+</tr>
+<tr>
+<td><code>multi_one_domain</code>, weight 64</td>
+<td>2547 / 22.89~[27.05]</td>
+<td>2404 / 98.48</td>
+</tr>
+<tr>
+<td><code>multi_ccx</code>, weight 64</td>
+<td><strong>2012</strong> / 24.93~[28.54]</td>
+<td><strong>1579</strong> / 97.25</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, weight 64</td>
+<td>2774 / 4.52~[10.40]</td>
+<td>4108~[396270] / 99.64</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '^bm_(domain_graph/.*shape:(1|3)/|tbb_q_graph_dag/queues:per_thread/threads:(16|32)/shape:(1|3)/)' --cols threads,queues --metrics traversal_us,miss_pct --rounds 3 --markdown
+</code></pre></div>
+<p><strong>One domain per CCX cuts <code>stencil</code> by 17.6% to 35.8% and <code>random</code> by 16.7% to 20.7%</strong> against <code>single_domain</code> (and by 17.7% to 30.0% and 15.7% to 19.3% against <code>single_domain_grouped</code>). At 16 threads, both default arms use the same order and stay within 2.4%. At weight 0, the per-node gain is 3.59ns (<code>stencil</code>, 16t), 6.86ns (<code>stencil</code>, 32t), 11.6ns (<code>random</code>, 16t), and 9.95ns (<code>random</code>, 32t). The bound from avoided shared-root writes is 2.38ns, 3.72ns, 5.92ns, and 6.60ns for those four cells. Thus domains save more than root writes alone; one likely source is scan order, because a domain scan wraps inside its own CCX before it crosses to another CCX.</p>
+<p><strong>The extra level costs up to 6.1% at 16 threads and 22.8% to 26.3% at 32 threads</strong>, measured by <code>multi_one_domain</code> against <code>single_domain_grouped</code> on <code>stencil</code> and <code>random</code> at both weights. One domain puts every cascade on two shared lines (domain mask and top mask) instead of one, so contention grows with thread count.</p>
+<p><strong><code>all_to_all</code> moves by at most 3.1% across all arms</strong>, with 93.7% to 99.8% miss rate everywhere. <strong><code>independent</code> moves by at most 1.3% at 16 threads and weight 64.</strong> At 32 threads and weight 64, that cell flips between two states across passes (here 244.5us and 247.6us for domain trees against 289.0us and 288.2us for default trees, but within 0.9% in an earlier pass), so treat it as no result. At weight 0, most cells have over 10% spread and are not readable.</p>
+<p><strong>Mixed workloads change slightly, with a small loss at 32 threads.</strong> <code>multi_ccx</code> beats <code>single_domain</code> on <code>mix:1</code> by 2.2% (16 threads) and 1.1% (32 threads), and trails on <code>mix:2</code> by 2.5% (16 threads) and 3.9% (32 threads). Across four passes, <code>multi_ccx</code> beat <code>single_domain</code> on 16-thread <code>mix:1</code> by 1.6% to 10.6%. <code>multi_one_domain</code> adds 15.0% to 22.4% on both mixes, so per-CCX domains recover almost all of the extra level's cost. As in the single-thread table, frequent priority transitions clear and set every level above the subtree. <code>mix:0</code> keeps one priority active and does not move.</p>
+<p><strong>A steal costs 1.37ns more (+9.7%) in both domain layouts.</strong> Both threads share a CCX, so cache traffic matches across all three arms and the scan adds the cost. The domain scan reads top mask, domain mask, and subtree mask in a dependent load chain that <code>single_domain</code> lacks, and keeps a data dependency from the top mask so the core does not speculatively load a contended domain mask. See <a href="../../details/multi_domain_tree/">multi_domain_tree.md</a> for the scan details and AMD uProf cycle counts.</p>
+<p><strong>One domain per CCX closes the <code>stencil</code> gap to the per-thread queue, and the domain level causes the gain rather than thread order.</strong> At 16 threads in this pass, the queue measures 562.3us (weight 0) and 974.0us (weight 64). <code>single_domain</code> trails at 637.3us (+13.3%) and 1065us (+9.3%), as in <a href="../task_graph/#zen-shapes">task_graph.md</a>. <code>multi_ccx</code> beats the queue at 481.9us (-14.3%) and 919.9us (-5.6%). <code>single_domain_grouped</code> stays at 628.9us and 1082us, so thread order alone does not help. At 32 threads, the queue collapses to 2034~[65821]us and 1077~[33511]us, and <code>multi_ccx</code> beats its best round by 80.6% and 39.1%. On <code>random</code>, every tree arm already beats the queue at 16 threads, and <code>multi_ccx</code> leads by 41.7% at weight 0 (1542us against 2643us).</p>
+<h3 id="both-machines-domains">Both machines: domains<a class="headerlink" href="#both-machines-domains" title="Permanent link">&para;</a></h3>
+<p><a href="#zen-domains">Zen+</a> pins workers to CCXs, where <code>multi_ccx</code> cuts <code>stencil</code> by 17.6% to 35.8% and beats the per-thread queue. macOS does not pin threads to clusters on <a href="#m1-max-domains">the M1 Max</a>, so <code>multi_ccx</code> stays close to <code>single_domain</code> on <code>independent</code> and <code>random</code> and gains mainly on <code>stencil</code> at weight 64.</p>
+<h2 id="when-a-few-workers-share-one-subtree">When a few workers share one subtree<a class="headerlink" href="#when-a-few-workers-share-one-subtree" title="Permanent link">&para;</a></h2>
+<p><strong>Result: on the M1, 2 or 4 workers on one subtree are slower than 1 worker per subtree on every shape at weight 0, by 5% to 5.1x.</strong> They write the root less often (4 workers on 1 subtree at 4 threads write it almost never), but that reduction does not pay off on the M1. <strong>On Zen+, where a group stays inside one CCX, <code>random</code> gains up to 9.9% at 32 threads and weight 64, and <code>stencil</code> gains 4.1% at 32 threads and weight 64.</strong> <code>independent</code> slows down on both machines, by up to 7.2x on Zen+.</p>
+<p>A narrow frontier empties each subtree every few operations, and each empty and refill writes a root mask that every core reads (measured in <a href="../task_graph/#how-often-the-tree-writes-its-root">How often the tree writes its root</a>). Workers that share a subtree keep it non-empty longer and reduce root writes, at the cost of contention on the shared subtree and leaf cache lines. <code>bm_task_graph_alias</code> runs <code>bm_task_graph</code> (unbatched) with <code>group</code> adjacent workers per subtree and <code>threads / group</code> subtrees. <strong>This row tests a static assignment</strong>: any dynamic scheme that moves a thread between a shared and private subtree can gain no more than these aliased columns while aliased. See <a href="../../graveyard/shared_subtree_per_cluster/">the graveyard</a>.</p>
+<p><strong>Adjacent workers share a subtree, not round-robin pairs.</strong> The default map assigns worker <code>i</code> to subtree <code>i % subtrees</code>, which pairs distant workers, so this row maps <code>i / group</code> instead. On Zen+, the pin order fills one CCX before the next, so a group of 2 or 4 stays inside one CCX. <strong>Groups stop at 4</strong>: all workers on one structure is covered in <a href="../scaling/#oversubscription">Oversubscription</a>. Only joblet runs here because no rival has subtrees to share.</p>
+<h3 id="m1-max-aliasing">M1 Max: aliasing<a class="headerlink" href="#m1-max-aliasing" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>macOS does not pin threads, so a group lands on either P-cluster at random.</strong> These cells reflect random placement rather than a group confined to one cluster.</p>
+<p>Cells show <code>traversal_us</code> / <code>best_ns_per_op</code> / <code>miss_pct</code> / <code>thread_cv</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>group 1</th>
+<th>group 2</th>
+<th>group 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shape:0 threads:4 weight:0</td>
+<td>176.5 / 5.39 / 0.7620 / 0.0023~[0.0060]</td>
+<td>485.9 / 14.83 / 1.37~[1.45] / 0.0019~[0.0379]</td>
+<td>644.2~[686.2] / 19.66~[20.94] / 0.7492 / 0.0104~[0.0189]</td>
+</tr>
+<tr>
+<td>shape:0 threads:4 weight:64</td>
+<td>1071 / 32.69 / 0.5942~[0.6904] / 0.0007~[0.0020]</td>
+<td>1121 / 34.22 / 1.51~[1.68] / 0.0111~[0.0190]</td>
+<td>1177 / 35.92 / 0.7565~[0.9419] / 0.0036~[0.0105]</td>
+</tr>
+<tr>
+<td>shape:0 threads:8 weight:0</td>
+<td>96.50 / 2.94 / 2.07~[5.96] / 0.0038~[0.0073]</td>
+<td>368.9~[662.2] / 11.26~[20.21] / 3.68~[4.49] / 0.0744~[0.1231]</td>
+<td>495.5~[927.2] / 15.12~[28.30] / 3.47~[3.81] / 0.0554~[0.2232]</td>
+</tr>
+<tr>
+<td>shape:0 threads:8 weight:64</td>
+<td>563.1 / 17.18 / 2.95~[4.20] / 0.0040~[0.0068]</td>
+<td>619.0~[992.8] / 18.89~[30.30] / 3.98~[5.50] / 0.0952~[0.2754]</td>
+<td>723.1~[1214] / 22.07~[37.04] / 5.04~[5.50] / 0.0284~[0.0561]</td>
+</tr>
+<tr>
+<td>shape:1 threads:4 weight:0</td>
+<td>480.0 / 14.65 / 0.4014~[0.7082] / 0.0083~[0.0232]</td>
+<td>944.6 / 28.83 / 0.6418~[0.8951] / 0.0205~[0.0232]</td>
+<td>897.6~[977.2] / 27.39~[29.82] / 0.6400~[0.8104] / 0.0107~[0.0163]</td>
+</tr>
+<tr>
+<td>shape:1 threads:4 weight:64</td>
+<td>1104 / 33.69 / 0.6836~[0.7921] / 0.0094~[0.0161]</td>
+<td>1501 / 45.80 / 0.5950~[0.7314] / 0.0120~[0.0128]</td>
+<td>1292~[1384] / 39.42~[42.24] / 0.7043~[0.8105] / 0.0115~[0.0159]</td>
+</tr>
+<tr>
+<td>shape:1 threads:8 weight:0</td>
+<td>682.0 / 20.81 / 2.86~[6.28] / 0.0241~[0.0464]</td>
+<td>1033~[1540] / 31.52~[46.98] / 5.90~[10.82] / 0.0358~[0.0767]</td>
+<td>1368~[2026] / 41.75~[61.84] / 2.55~[8.29] / 0.0410~[0.1251]</td>
+</tr>
+<tr>
+<td>shape:1 threads:8 weight:64</td>
+<td>963.3~[1015] / 29.40~[30.96] / 2.62~[41.77] / 0.0245~[0.0419]</td>
+<td>1609 / 49.10 / 4.03~[5.87] / 0.0958~[0.1570]</td>
+<td>1578~[2328] / 48.15~[71.05] / 3.04~[4.85] / 0.0369~[0.1043]</td>
+</tr>
+<tr>
+<td>shape:2 threads:4 weight:0</td>
+<td>21782~[25910] / 664.7~[790.7] / 35.90 / 0.0009~[0.0031]</td>
+<td>22647~[31028] / 691.1~[946.9] / 36.13~[39.94] / 0.0004~[0.0018]</td>
+<td>18598~[32667] / 567.6~[996.9] / 26.20~[35.26] / 0.0015~[0.0032]</td>
+</tr>
+<tr>
+<td>shape:2 threads:4 weight:64</td>
+<td>24843~[30098] / 758.1~[918.5] / 35.73~[37.53] / 0.0010~[0.0029]</td>
+<td>23411~[24902] / 714.4~[759.9] / 32.72~[40.02] / 0.0009~[0.0010]</td>
+<td>20210~[26323] / 616.7~[803.3] / 25.71~[28.97] / 0.0005~[0.0008]</td>
+</tr>
+<tr>
+<td>shape:2 threads:8 weight:0</td>
+<td>28319 / 864.2 / 77.69~[83.33] / 0.0058~[0.0091]</td>
+<td>28460 / 868.5 / 79.02~[84.88] / 0.0060~[0.0082]</td>
+<td>28402 / 866.7 / 79.03~[95.55] / 0.0049~[0.0095]</td>
+</tr>
+<tr>
+<td>shape:2 threads:8 weight:64</td>
+<td>28785 / 878.4 / 81.15~[91.01] / 0.0078~[0.0087]</td>
+<td>28794 / 878.7 / 81.07 / 0.0042~[0.0098]</td>
+<td>29150 / 889.6 / 79.40~[87.85] / 0.0063~[0.0083]</td>
+</tr>
+<tr>
+<td>shape:3 threads:4 weight:0</td>
+<td>1105 / 33.71 / 1.15~[1.47] / 0.0148~[0.0301]</td>
+<td>1426 / 43.50 / 1.21~[2.13] / 0.0091~[0.0348]</td>
+<td>1454 / 44.37 / 0.8890~[1.10] / 0.0124~[0.0221]</td>
+</tr>
+<tr>
+<td>shape:3 threads:4 weight:64</td>
+<td>1484 / 45.29 / 0.7689~[1.95] / 0.0061~[0.0232]</td>
+<td>1805 / 55.09 / 0.7528~[1.07] / 0.0053~[0.0233]</td>
+<td>1783 / 54.41 / 0.8348~[1.03] / 0.0074~[0.0147]</td>
+</tr>
+<tr>
+<td>shape:3 threads:8 weight:0</td>
+<td>2072 / 63.24 / 19.21~[61.79] / 0.0124~[0.0164]</td>
+<td>2194~[2563] / 66.95~[78.21] / 18.49~[52.68] / 0.0529~[0.0647]</td>
+<td>2177~[2888] / 66.42~[88.15] / 8.74~[69.92] / 0.0180~[0.0265]</td>
+</tr>
+<tr>
+<td>shape:3 threads:8 weight:64</td>
+<td>2216 / 67.63 / 11.97~[75.02] / 0.0099~[0.0179]</td>
+<td>2425~[2713] / 74.01~[82.79] / 15.86~[35.71] / 0.0222~[0.1227]</td>
+<td>3033 / 92.56 / 9.27~[33.23] / 0.0274~[0.0563]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_task_graph_alias/' --cols group \
+    --metrics traversal_us,best_ns_per_op,miss_pct,thread_cv --rounds 3 --markdown
+</code></pre></div>
+<p>Root writes a node, <code>pub_root</code> plus <code>clear_root</code>, weight 0:</p>
+<table>
+<thead>
+<tr>
+<th>shape, threads</th>
+<th style="text-align: right;">group 1</th>
+<th style="text-align: right;">group 2</th>
+<th style="text-align: right;">group 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>independent</code>, 4</td>
+<td style="text-align: right;">0.0037</td>
+<td style="text-align: right;">0.0019</td>
+<td style="text-align: right;">0.0004</td>
+</tr>
+<tr>
+<td><code>independent</code>, 8</td>
+<td style="text-align: right;">0.0061</td>
+<td style="text-align: right;">0.0053</td>
+<td style="text-align: right;">0.0027</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 4</td>
+<td style="text-align: right;">0.1305</td>
+<td style="text-align: right;">0.0814</td>
+<td style="text-align: right;"><strong>0.0002</strong></td>
+</tr>
+<tr>
+<td><code>stencil</code>, 8</td>
+<td style="text-align: right;">0.1635</td>
+<td style="text-align: right;">0.1388</td>
+<td style="text-align: right;">0.0665</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 4</td>
+<td style="text-align: right;">0.0439</td>
+<td style="text-align: right;">0.0485</td>
+<td style="text-align: right;">0.0464</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 8</td>
+<td style="text-align: right;">0.1254</td>
+<td style="text-align: right;">0.1379</td>
+<td style="text-align: right;">0.1519</td>
+</tr>
+<tr>
+<td><code>random</code>, 4</td>
+<td style="text-align: right;">0.3361</td>
+<td style="text-align: right;">0.1737</td>
+<td style="text-align: right;"><strong>0.0002</strong></td>
+</tr>
+<tr>
+<td><code>random</code>, 8</td>
+<td style="text-align: right;">0.4612</td>
+<td style="text-align: right;">0.2907</td>
+<td style="text-align: right;">0.1240</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code># no report.py line, for the reason the shape section's own cascade table gives
+python3 make.py -build -bench -cascade_stats -config release
+./build/bin/joblet_bench '--benchmark_filter=bm_task_graph_alias/.*weight:0/.*manual_time$'
+</code></pre></div>
+<p><strong>Fewer root writes never pay for the shared cache lines on the M1.</strong> At 4 threads, a group of 4 uses one subtree, so <code>stencil</code> and <code>random</code> drop to 0.0002 root writes per node (no cascade). Yet <code>stencil</code> slows by <strong>1.87x</strong> and <code>random</code> slows by <strong>1.32x</strong>. At 8 threads, <code>stencil</code> slows by 1.51x and 2.01x in exchange for 1.18x and 2.46x fewer root writes.</p>
+<p><strong><code>random</code> at 8 threads is the closest trade, and it still loses.</strong> Root writes drop by 1.59x and 3.72x, while traversal time increases by <strong>5.9% and 5.1%</strong>.</p>
+<p><strong><code>independent</code> isolates the cost of shared cache lines</strong>, because its root-write rate stays below 0.01 per node in every column. At weight 0, groups of 2 and 4 slow it by 2.75x and 3.65x at 4 threads, and by 3.82x and 5.13x at 8 threads. A payload reduces the relative cost: at weight 64, 8-thread cells slow by 1.10x and 1.28x, and 4-thread cells by 4.7% and 9.9%.</p>
+<p><strong><code>all_to_all</code> changes little.</strong> The three columns stay within 0.5% at 8 threads, and group 4 is 15% faster at 4 threads, because edge contention dominates over the tree. See <a href="../../graveyard/shared_subtree_per_cluster/">shared_subtree_per_cluster.md</a> for the disabled-deferral check.</p>
+<h3 id="zen-aliasing">Zen+: aliasing<a class="headerlink" href="#zen-aliasing" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>Every group stays inside one CCX on Zen+ at both thread counts</strong>: the pin order puts workers 0 to 3 on the first hardware threads of cores 0 to 3, and workers 16 to 19 on their second threads. These cells test whether intra-CCX placement reverses the M1 result.</p>
+<p>Cells show <code>traversal_us</code> / <code>best_ns_per_op</code> / <code>miss_pct</code> / <code>thread_cv</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>group 1</th>
+<th>group 2</th>
+<th>group 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>independent</code>, threads 16, weight 0</td>
+<td>57.40~[67.50] / 1.75~[2.06] / 5.57~[7.15] / 0.0363~[0.0633]</td>
+<td>202.0 / 6.16 / 3.73~[4.89] / 0.0395~[0.0691]</td>
+<td>411.9~[456.2] / 12.57~[13.92] / 3.01~[3.70] / 0.1797~[0.3288]</td>
+</tr>
+<tr>
+<td><code>independent</code>, threads 16, weight 64</td>
+<td>430.3~[452.3] / 13.13~[13.80] / 3.00~[8.32] / 0.0018~[0.0371]</td>
+<td>469.3~[496.1] / 14.32~[15.14] / 6.33~[7.28] / 0.0164~[0.0615]</td>
+<td>581.9 / 17.76 / 5.90~[6.33] / 0.0380~[0.0728]</td>
+</tr>
+<tr>
+<td><code>independent</code>, threads 32, weight 0</td>
+<td>55.40~[60.80] / 1.69~[1.86] / 20.35~[97.48] / 0.0157~[0.0302]</td>
+<td>134.7 / 4.11 / 20.85~[98.75] / 0.0189~[0.0206]</td>
+<td>273.2 / 8.34 / 24.47~[97.63] / 0.1120~[0.1216]</td>
+</tr>
+<tr>
+<td><code>independent</code>, threads 32, weight 64</td>
+<td>290.8 / 8.87 / 45.13~[97.32] / 0.0029~[0.0033]</td>
+<td>303.5 / 9.26 / 44.81~[96.03] / 0.0202~[0.0270]</td>
+<td>332.6 / 10.15 / 44.39~[90.96] / 0.0162</td>
+</tr>
+<tr>
+<td><code>stencil</code>, threads 16, weight 0</td>
+<td>630.9 / 19.25 / 4.39~[7.11] / 0.0626~[0.0848]</td>
+<td>813.4 / 24.82 / 5.08~[16.49] / 0.0279~[0.0510]</td>
+<td>1026 / 31.30 / 3.82~[6.79] / 0.0290~[0.0553]</td>
+</tr>
+<tr>
+<td><code>stencil</code>, threads 16, weight 64</td>
+<td>1058 / 32.30 / 3.70~[5.75] / 0.0492~[0.0588]</td>
+<td>1137 / 34.70 / 4.76~[6.54] / 0.0328~[0.0438]</td>
+<td>1285 / 39.22 / 3.80~[5.41] / 0.0291~[0.0548]</td>
+</tr>
+<tr>
+<td><code>stencil</code>, threads 32, weight 0</td>
+<td>630.5 / 19.24 / 59.86~[99.41] / 0.0536~[0.0604]</td>
+<td>695.0 / 21.21 / 72.44~[98.84] / 0.0342~[0.0413]</td>
+<td>724.4~[779.3] / 22.11~[23.78] / 63.92~[94.98] / 0.0186~[0.0247]</td>
+</tr>
+<tr>
+<td><code>stencil</code>, threads 32, weight 64</td>
+<td>980.8 / 29.93 / 72.70~[97.00] / 0.0460~[0.0538]</td>
+<td>971.6 / 29.65 / 59.51~[96.48] / 0.0295~[0.0316]</td>
+<td>940.5 / 28.70 / 66.60~[96.91] / 0.0143~[0.0168]</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, threads 16, weight 0</td>
+<td>28808 / 879.1 / 95.17 / 0.0150~[0.0212]</td>
+<td>29027 / 885.8 / 95.66 / 0.0149~[0.0276]</td>
+<td>29555 / 901.9 / 95.83 / 0.0247~[0.0346]</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, threads 16, weight 64</td>
+<td>27276 / 832.4 / 96.01 / 0.0137~[0.0255]</td>
+<td>27476 / 838.5 / 96.64 / 0.0155~[0.0223]</td>
+<td>27909 / 851.7 / 96.84 / 0.0210~[0.0342]</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, threads 32, weight 0</td>
+<td>21302 / 650.1 / 99.24 / 0.0165~[0.0243]</td>
+<td>21838 / 666.4 / 99.30 / 0.0160~[0.0266]</td>
+<td>22611 / 690.0 / 99.31 / 0.0259~[0.0348]</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, threads 32, weight 64</td>
+<td>21177~[23559] / 646.2~[718.9] / 99.64 / 0.0183~[0.0273]</td>
+<td>21672~[23653] / 661.4~[721.8] / 99.32 / 0.0178~[0.0523]</td>
+<td>22464 / 685.5 / 99.43 / 0.0206~[0.0397]</td>
+</tr>
+<tr>
+<td><code>random</code>, threads 16, weight 0</td>
+<td>1922 / 58.64 / 22.62~[32.68] / 0.0388~[0.0518]</td>
+<td>1882 / 57.44 / 23.17~[32.49] / 0.0236~[0.0425]</td>
+<td>1959 / 59.79 / 24.46~[34.47] / 0.0247~[0.0311]</td>
+</tr>
+<tr>
+<td><code>random</code>, threads 16, weight 64</td>
+<td>2361 / 72.04 / 26.92~[33.62] / 0.0322~[0.0442]</td>
+<td>2251 / 68.71 / 27.23~[35.36] / 0.0220~[0.0411]</td>
+<td>2178 / 66.46 / 22.13~[34.07] / 0.0177~[0.0329]</td>
+</tr>
+<tr>
+<td><code>random</code>, threads 32, weight 0</td>
+<td>1657 / 50.57 / 79.14~[97.36] / 0.0447~[0.0782]</td>
+<td>1621 / 49.48 / 69.73~[98.87] / 0.0464~[0.0506]</td>
+<td>1624 / 49.57 / 69.09~[97.09] / 0.0288</td>
+</tr>
+<tr>
+<td><code>random</code>, threads 32, weight 64</td>
+<td>2029 / 61.92 / 97.29 / 0.0460~[0.0691]</td>
+<td>1888 / 57.62 / 85.14~[99.19] / 0.0420~[0.0476]</td>
+<td>1828 / 55.79 / 76.18~[97.83] / 0.0209~[0.0290]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_task_graph_alias/' --cols group \
+    --metrics traversal_us,best_ns_per_op,miss_pct,thread_cv --rounds 3 --markdown
+</code></pre></div>
+<p><strong><code>independent</code> isolates the cost of shared cache lines</strong>, as on the M1. At weight 0, groups of 2 and 4 slow it by 3.52x and 7.18x at 16 threads, and by 2.43x and 4.93x at 32 threads. At weight 64, the overhead drops to 9.1% and 35.2% at 16 threads, and 4.4% and 14.4% at 32 threads.</p>
+<p><strong><code>stencil</code> slows down at 16 threads and gains at 32 threads with a payload.</strong> At weight 0, groups of 2 and 4 slow it by 1.29x and 1.63x at 16 threads, and by 10.2% and 14.9% at 32 threads. At weight 64, it slows by 7.5% and 21.5% at 16 threads, and speeds up by <strong>0.9% and 4.1%</strong> at 32 threads.</p>
+<p><strong><code>random</code> is the shape that gains from intra-CCX groups.</strong> At 16 threads and weight 0, groups stay within 2.1% of 1 worker per subtree. In all other cases, groups are faster: <strong>2.2% and 2.0%</strong> at 32 threads weight 0, 4.7% and 7.8% at 16 threads weight 64, and <strong>6.9% and 9.9%</strong> at 32 threads weight 64. On the M1, the same row at 8 threads is 5.9% and 5.1% slower.</p>
+<p><strong><code>all_to_all</code> changes little</strong>: within 2.6% at 16 threads and 2.5% to 6.1% slower at 32 threads, because edge contention dominates.</p>
+<p>Only joblet runs here, so <a href="../../benchmark_zen_plus/#what-this-machine-does-to-a-number">the two Zen+ machine states</a> do not affect this table.</p>
+<p>Root writes per node (<code>pub_root</code> plus <code>clear_root</code>, mean of two processes):</p>
+<table>
+<thead>
+<tr>
+<th>shape, threads, weight</th>
+<th style="text-align: right;">group 1</th>
+<th style="text-align: right;">group 2</th>
+<th style="text-align: right;">group 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>independent</code>, 16, 0</td>
+<td style="text-align: right;">0.0091</td>
+<td style="text-align: right;">0.0056</td>
+<td style="text-align: right;">0.0035</td>
+</tr>
+<tr>
+<td><code>independent</code>, 16, 64</td>
+<td style="text-align: right;">0.0059</td>
+<td style="text-align: right;">0.0070</td>
+<td style="text-align: right;">0.0033</td>
+</tr>
+<tr>
+<td><code>independent</code>, 32, 0</td>
+<td style="text-align: right;">0.0224</td>
+<td style="text-align: right;">0.0241</td>
+<td style="text-align: right;">0.0162</td>
+</tr>
+<tr>
+<td><code>independent</code>, 32, 64</td>
+<td style="text-align: right;">0.0175</td>
+<td style="text-align: right;">0.0332</td>
+<td style="text-align: right;">0.0185</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 16, 0</td>
+<td style="text-align: right;">0.1559</td>
+<td style="text-align: right;">0.1483</td>
+<td style="text-align: right;">0.1040</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 16, 64</td>
+<td style="text-align: right;">0.2008</td>
+<td style="text-align: right;">0.1750</td>
+<td style="text-align: right;">0.1218</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 32, 0</td>
+<td style="text-align: right;">0.2625</td>
+<td style="text-align: right;">0.1992</td>
+<td style="text-align: right;">0.1250</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 32, 64</td>
+<td style="text-align: right;">0.3449</td>
+<td style="text-align: right;">0.2435</td>
+<td style="text-align: right;">0.1524</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 16, 0</td>
+<td style="text-align: right;">0.2810</td>
+<td style="text-align: right;">0.3212</td>
+<td style="text-align: right;">0.3268</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 16, 64</td>
+<td style="text-align: right;">0.3230</td>
+<td style="text-align: right;">0.3994</td>
+<td style="text-align: right;">0.4431</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 32, 0</td>
+<td style="text-align: right;">2.3303</td>
+<td style="text-align: right;">2.6282</td>
+<td style="text-align: right;">3.3537</td>
+</tr>
+<tr>
+<td><code>all_to_all</code>, 32, 64</td>
+<td style="text-align: right;">2.2935</td>
+<td style="text-align: right;">2.6299</td>
+<td style="text-align: right;">3.2576</td>
+</tr>
+<tr>
+<td><code>random</code>, 16, 0</td>
+<td style="text-align: right;">0.4617</td>
+<td style="text-align: right;">0.3410</td>
+<td style="text-align: right;"><strong>0.2134</strong></td>
+</tr>
+<tr>
+<td><code>random</code>, 16, 64</td>
+<td style="text-align: right;">0.5069</td>
+<td style="text-align: right;">0.3601</td>
+<td style="text-align: right;">0.2239</td>
+</tr>
+<tr>
+<td><code>random</code>, 32, 0</td>
+<td style="text-align: right;">0.6518</td>
+<td style="text-align: right;">0.4820</td>
+<td style="text-align: right;"><strong>0.3090</strong></td>
+</tr>
+<tr>
+<td><code>random</code>, 32, 64</td>
+<td style="text-align: right;">0.7264</td>
+<td style="text-align: right;">0.5228</td>
+<td style="text-align: right;">0.3368</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code># no report.py line, for the reason the shape section's own cascade table gives
+python3 make.py -build -bench -compare_wc -compare_tbb -cascade_stats -isa v3 -config release -compiler vs2026-clang
+./build/bin/joblet_bench '--benchmark_filter=bm_task_graph_alias/.*manual_time$'
+</code></pre></div>
+<p><strong>The two processes agree within 1.5% on every <code>random</code> cell and every <code>stencil</code> row except one.</strong> <code>stencil</code> at 32 threads weight 64 varies by 3.9% to 13.7%, and <code>all_to_all</code> by up to 14.8%. <code>independent</code> writes the root fewer than 0.04 times per node and varies by up to 48%; read it for order of magnitude only.</p>
+<p><strong>On <code>random</code> at 32 threads, the gain matches the root writes that the group removes.</strong> At weight 0, groups of 2 and 4 remove 0.170 and 0.343 root writes per node and speed up traversal by 1.09ns and 1.00ns per node. <strong>At 16 threads, the same cut does not pay off</strong>: groups of 2 and 4 remove 0.121 and 0.248 root writes per node, while traversal is 1.20ns faster for group 2 and 1.15ns slower for group 4. At 16 threads, shared-line contention roughly cancels the saved root writes.</p>
+<p><strong><code>stencil</code> removes few root writes at 16 threads</strong>: 5% and 33% fewer at weight 0, while time rises by 5.57ns and 12.05ns per node. At 32 threads, groups cut root writes by 1.32x and 2.10x at weight 0 and by 1.42x and 2.26x at weight 64, where <code>stencil</code> gains.</p>
+<p><strong><code>all_to_all</code> writes the root more often in a group</strong>, by 13% and 44% at 32 threads weight 0. The cause is not measured.</p>
+<p><strong>CPU counters split the 32-thread discount into two factors.</strong> AMD uProf, per node, summed over all cores (mean of two processes; <code>ns a node</code> is the process mean, not <code>best_ns_per_op</code>):</p>
+<table>
+<thead>
+<tr>
+<th>shape, threads</th>
+<th style="text-align: right;">group</th>
+<th style="text-align: right;">ns a node</th>
+<th style="text-align: right;">write to a line held Shared (<code>ChangeToX</code>)</th>
+<th style="text-align: right;">fill from a remote CCX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>random</code>, 16</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">63.99</td>
+<td style="text-align: right;">1.281</td>
+<td style="text-align: right;">2.850</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">64.64</td>
+<td style="text-align: right;">2.048</td>
+<td style="text-align: right;">2.748</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">65.54</td>
+<td style="text-align: right;">2.433</td>
+<td style="text-align: right;">2.640</td>
+</tr>
+<tr>
+<td><code>random</code>, 32</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">76.43</td>
+<td style="text-align: right;">1.723</td>
+<td style="text-align: right;">3.214</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">73.53</td>
+<td style="text-align: right;">2.098</td>
+<td style="text-align: right;">3.054</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">71.50</td>
+<td style="text-align: right;">2.376</td>
+<td style="text-align: right;">2.896</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 16</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">23.42</td>
+<td style="text-align: right;">1.065</td>
+<td style="text-align: right;">0.956</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">32.10</td>
+<td style="text-align: right;">2.236</td>
+<td style="text-align: right;">1.061</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">39.86</td>
+<td style="text-align: right;">2.856</td>
+<td style="text-align: right;">1.092</td>
+</tr>
+<tr>
+<td><code>stencil</code>, 32</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">32.97</td>
+<td style="text-align: right;">1.191</td>
+<td style="text-align: right;">1.364</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">34.41</td>
+<td style="text-align: right;">1.839</td>
+<td style="text-align: right;">1.371</td>
+</tr>
+<tr>
+<td></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">36.06</td>
+<td style="text-align: right;">2.275</td>
+<td style="text-align: right;">1.369</td>
+</tr>
+</tbody>
+</table>
+<p>The two processes agree within 1.4% on every <code>ChangeToX</code> cell and within 4% on every remote fill cell.</p>
+<ul>
+<li><strong>A group adds about half as many shared-line writes per node at 32 threads.</strong> <code>ChangeToX</code> counts writes to a cache line held in Shared state, which tracks shared subtree and leaf lines as they change hands. Groups of 2 and 4 add 0.767 and 1.152 per node on <code>random</code> at 16 threads against 0.375 and 0.653 at 32 threads (0.49x and 0.57x). On <code>stencil</code>, they add 1.171 and 1.791 at 16 threads against 0.648 and 1.084 at 32 threads (0.55x and 0.61x).</li>
+<li><strong>Each added write also costs about half as much at 32 threads.</strong> <code>stencil</code> gives a clean estimate because groups remove few root writes there. Added time per node plus saved root writes (at <a href="../task_graph/#zen-write-probe">the probe's first-write price</a>) equal 8.94ns and 18.20ns at 16 threads, and 2.88ns and 6.22ns at 32 threads. Divided by added writes, that gives 7.6ns and 10.2ns per write at 16 threads against 4.4ns and 5.7ns at 32 threads (0.58x and 0.56x). The write probe shows a similar ratio between widths: 0.67 on <code>stencil</code> and 0.52 on <code>random</code>. The cause of the lower per-write cost at 32 threads is not measured.</li>
+<li><strong>Remote fills drop with a group on <code>random</code>, not on <code>stencil</code></strong>: down by 0.21 per node at 16 threads and 0.32 at 32 threads on <code>random</code>, where groups remove the most root writes. On <code>stencil</code>, remote fills rise by 0.11 and 0.14 at 16 threads and stay within 0.01 at 32 threads. Group lines stay inside one CCX, whereas the root line crosses CCXs.</li>
+<li><strong><code>random</code> at 32 threads cannot be priced from process means</strong>, because its mean (76.43ns) sits far above its best traversal (56.72ns), so the tail dominates the cell.</li>
+</ul>
+<div class="highlight"><pre><span></span><code># no report.py line: AMD uProf reads the PMU from outside the suite, one benchmark point a process
+AMDuProfPcm -r
+AMDuProfPcm -i &lt;set&gt;.conf -a --per-core -C -d 14 -O &lt;dir&gt;   # start this first, workload beside it
+./build/bin/joblet_bench '--benchmark_filter=bm_task_graph_alias/threads:16/shape:3/weight:0/group:2/manual_time$' \r
+    --benchmark_min_time=3 --v=2
+</code></pre></div>
+<p>The event set is <code>PMCx076</code> (cycles), <code>PMCx0C0</code> (retired instructions), <code>PMCx043</code> masks 02 and 10, <code>PMCx060</code> mask 08, and <code>PMCx0AF</code> mask 40, in user mode only. <code>--v=2</code> logs every iteration-search run in Google Benchmark; sum those counts and multiply by 32769 to get the window node count. <strong><code>PMCx043</code> mask 02 (fill from another core in this CCX) does not repeat reliably here</strong> and is omitted: two processes read 7.84 and 15.27 per node while instructions moved with it. Idle workers poll the masks and trigger cache fills, whereas <code>ChangeToX</code> counts writes only and stays stable.</p>
+<h3 id="both-machines-aliasing">Both machines: aliasing<a class="headerlink" href="#both-machines-aliasing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>independent</code> slows down on both machines</strong>: <a href="#m1-max-aliasing">2.75x to 5.13x on the M1</a> and <a href="#zen-aliasing">2.43x to 7.18x on Zen+</a> at weight 0. Shared lines cost more than the few root writes they save.</li>
+<li><strong><code>random</code> moves in opposite directions</strong>: <a href="#m1-max-aliasing">5.9% and 5.1% slower at 8 threads on the M1</a> against <a href="#zen-aliasing">6.9% and 9.9% faster at 32 threads weight 64 on Zen+</a>. The M1 cannot confine a group to one cluster while Zen+ keeps it in one CCX, so the two results test different placements.</li>
+<li><strong>Root-write reduction alone does not decide the result.</strong> On <code>random</code>, the M1 cuts root writes by <a href="#m1-max-aliasing">1.59x and 3.72x at 8 threads</a> and slows down, while Zen+ cuts them by <a href="#zen-aliasing">1.35x and 2.11x at 32 threads</a> and speeds up. The cost of shared lines decides the outcome.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Nicholas Frechette and Joblet contributors
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

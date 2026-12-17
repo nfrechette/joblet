@@ -1,0 +1,5530 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A portable, header-only C++20 task scheduler for real-time applications on 64-bit platforms">
+      
+      
+      
+        <link rel="canonical" href="https://nfrechette.github.io/joblet/main/benchmarks/starvation/">
+      
+      
+        <link rel="prev" href="../priorities/">
+      
+      
+        <link rel="next" href="../scaling/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../images/joblet_logo.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Starvation - Joblet</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#benchmarks-starvation-bounds" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Joblet" class="md-header__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Joblet
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Starvation
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Use the dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Use the light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Joblet" class="md-nav__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    Joblet
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../prior_art/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prior art
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_settings.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_thread_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_thread_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_boost_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_boost_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_stats.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_priority/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_priority.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_dispatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_dispatch.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_utils.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_version.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmarks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_m1_max/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apple M1 Max
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_zen_plus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AMD Zen+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Measurements
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../one_operation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One operation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../priorities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priorities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-long-a-boost-lets-starved-work-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long a boost lets starved work wait
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How long a boost lets starved work wait">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-long-a-starved-removal-lets-starved-work-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long a starved removal lets starved work wait
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How long a starved removal lets starved work wait">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wide_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wide graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fork_join/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fork-join
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publish_groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publish groups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fairness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fairness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../steal_policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation details
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation details
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masks, memory order, and liveness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Masks, memory order, and liveness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/work_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Work Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/reservation_memory_order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single Bit Reservation and Acquire Memory Order
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/miss_and_parking_guarantee/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Miss and Parking Guarantee
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/idle_subtree_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Idle Subtree Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topologies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topologies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/single_subtree_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Subtree Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/multi_domain_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Domain Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocation, batching, overflow, and tags
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Allocation, batching, overflow, and tags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_entry_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Entry Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/batch_add/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Batch Add
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/spill_list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Spill List
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/joblet_tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Bit Joblet Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation defense
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Starvation defense
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/boost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Boost
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent, codegen, and stealing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Descent, codegen, and stealing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Descent Bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_and_tail_calls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent Split, Tail Calls, and ABI Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/bulk_steal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk Steal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/masked_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masked Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/steal_order_policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal Order Policies and Locality Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory layout and API design
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Memory layout and API design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/cache_line_padding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache-Line Padding and the 128-Byte Floor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/object_model_and_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object Model and Thread Registration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/entry_point_inlining/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiler-Driven Entry-Point Inlining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/template_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template Parameters: Priority Count and Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Idea graveyard
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Idea graveyard
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work mask deferral
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Work mask deferral
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_work_mask_clear_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Broader work mask clear deferral variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/adaptive_deferred_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adapt deferred leaf clear per context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tree and leaf layout
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tree and leaf layout
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/drop_leaf_level/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shallower tree that drops the leaf level
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/pack_leaf_entry_bitfields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaf entry state packed into bit fields of one word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/byte_per_entry_leaf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One byte per entry in place of a leaf's five bit masks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/merge_leaf_masks_128bit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge a leaf work mask and free mask into one 128-bit word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/spread_joblet_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spread joblet entries across cache lines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/colocate_leaf_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Place Each Leaf's Joblet Entries Beside the Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shared_subtree_per_cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Share one subtree across a small group of threads in one cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/void_pointers_and_growable_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use void pointers and a tree that grows on demand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomics, memory order, and publication
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Atomics, memory order, and publication
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/avoid_leaf_atomic_serialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three ways to prevent leaf atomic serialization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/lock_bts_btr_reservation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LOCK BTS and LOCK BTR for reservation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/unified_free_cache_publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unified publish form for the free entry cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/relaxed_priority_walk_fence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relaxed priority walk with one acquire fence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_add_publication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Defer add publication to a local stash
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/two_step_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Step Removal to Keep an Entry Across Reschedule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority walk, descent, and removal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Priority walk, descent, and removal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/prefetch_entry_line_from_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prefetch the entry cache line from the descent bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_loop_bit_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace the priority loop with a bit scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/hoist_descent_mask_loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hoist all descent mask loads before the first branch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/remove_spilled_work_gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remove the spilled work gate on the success path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shorter_removal_tail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shorter removal tail
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_priority_branches_root_line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-Priority Branches to Prevent Speculative Root Line Bounces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/leaf_lane_stepping_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Four leaf lane step variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root scan, stealing, and steal policies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Root scan, stealing, and steal policies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/single_priority_root_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-priority root scan with caller retry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/bulk_steal_tuning_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk steal tuning variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/owner_only_root_bit_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Owner-Only Root Bit Clear
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/thief_leaves_last_joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thief Leaves the Last Joblet of a Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/steal_policy_rejected_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejected Steal Policies: Zero Mask, Miss Count, Long Wait, and Default Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/caller_priority_order_guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caller Guard for Priority Order Under a Steal Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_mask_skip_tiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Mask That Skips Steal Tiers for Idle Workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Codegen, tail calls, and ABI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Codegen, tail calls, and ABI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_descent_calling_convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alternate Win64 ABIs for the descent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/musttail_attribute/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Must-tail attribute on descent and add tail calls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_register_pressure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Win64 register pressure attempts on the drain and walk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost, starvation, and API boundaries
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Boost, starvation, and API boundaries
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/boost_entries_before_spill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost Leaf Entries Before Spill Lists on Every Call
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/replace_boost_with_starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace boost_n With Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/tick_phase_helper_and_layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a tick phase helper and alternate phase priority layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_sleeper_idle_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Track one idle mask bit per sleeper instead of per subtree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark harness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmark harness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/round_barrier_m1_parking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Round-barrier parking workarounds on M1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/m1_chase_5_to_7_threads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    M1 Max task graph chase loss at five to seven threads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/zen_stencil_counters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zen+ pre-cache AMD uProf counters for the task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-long-a-boost-lets-starved-work-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long a boost lets starved work wait
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How long a boost lets starved work wait">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-boost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: boost
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-long-a-starved-removal-lets-starved-work-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long a starved removal lets starved work wait
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How long a starved removal lets starved work wait">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-starved-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: starved removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="benchmarks-starvation-bounds">Benchmarks: starvation bounds<a class="headerlink" href="#benchmarks-starvation-bounds" title="Permanent link">&para;</a></h1>
+<p>This document measures how <code>boost_n</code> and <code>k_starved_removal_period</code> bound the wait of <code>low</code> joblets under saturated higher-priority load, both when the population fits in the tree and under overflow. Each question has one subsection per machine and one subsection that compares both machines.</p>
+<p><a href="../../benchmark/">benchmark.md</a> explains how to read a cell. The platform documents describe <a href="../../benchmark_m1_max/#the-machine">the M1 Max</a> and <a href="../../benchmark_zen_plus/#the-machine">Zen+</a>. <strong>Do not compare a number in one machine's subsection with a number in the other's.</strong></p>
+<table>
+<thead>
+<tr>
+<th>question</th>
+<th>M1 Max</th>
+<th>Zen+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#how-long-a-boost-lets-starved-work-wait">How long a boost lets starved work wait</a></td>
+<td><a href="#m1-max-boost">112ms at 1/ms; overflow p99 199ms at 256/ms</a></td>
+<td><a href="#zen-boost">498ms at 1/ms; 91.5% reached under overflow</a></td>
+</tr>
+<tr>
+<td><a href="#how-long-a-starved-removal-lets-starved-work-wait">How long a starved removal lets starved work wait</a></td>
+<td><a href="#m1-max-starved-removal">23.1ms at period 100k; 99.65% under overflow</a></td>
+<td><a href="#zen-starved-removal">33.78ms at period 100k; 0.335ms at period 1k</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-long-a-boost-lets-starved-work-wait">How long a boost lets starved work wait<a class="headerlink" href="#how-long-a-boost-lets-starved-work-wait" title="Permanent link">&para;</a></h2>
+<p><strong>Result: a heartbeat that boosts R joblets per millisecond gives the starved priority a floor of R
+joblets per millisecond, and each starved joblet waits roughly the starved population divided by
+R.</strong> On the M1 Max, 112 <code>low</code> joblets behind seven saturated workers wait 112ms at one joblet per
+tick and 7ms at sixteen. Without a heartbeat, they wait for the entire run. The <code>high</code> stream loses
+less than 1% to the boost. <strong>When <code>low</code> work overflows the tree, the boost still reaches it.</strong>
+Where the stream moves spilled joblets back into entries, the boost finds them there and keeps the
+floor. Where nothing moves them, the spill lists take the budget first on one call in four.</p>
+<p><code>bm_priority_boost</code> measures the floor that <code>boost_n</code> provides. Each worker keeps 64 <code>high</code> joblets
+in its own subtree and re-adds each removed joblet, so the pool stays saturated with <code>high</code> work
+and removals never reach <code>low</code>. Each worker's subtree also holds 16 <code>low</code> joblets. One extra thread
+acts as the heartbeat: it spins on the clock and calls <code>boost_n</code> once per millisecond with the
+sweep budget. A <code>low</code> joblet needs two ticks to reach <code>high</code> (<code>low</code> -&gt; <code>normal</code> -&gt; <code>high</code>). When a
+worker dispatches one, it records the wait since its last add and re-adds it at <code>low</code>.</p>
+<p><strong>The <code>low</code> joblets reside in the workers' own subtrees, which is a requirement of this row.</strong> A
+boost raises priority without moving the joblet. Within one priority, a worker drains its own
+subtree first, so a boosted joblet in an unowned subtree still waits behind every worker's local
+stream. See
+<a href="../../details/boost/#promises-and-boost-context">boost.md</a>.</p>
+<p><strong>The <code>low</code> parameter sets the <code>low</code> count per worker, and 4288 overflows the tree.</strong> At 16, all
+joblets stay on the fast path. At 4288 plus 64 <code>high</code> joblets, each worker exceeds its subtree
+capacity by 256 entries, so 256 <code>low</code> joblets per worker sit on a spill list. That exercises the
+spilled half of <code>boost_n</code>. The tree allocates one subtree per worker and none for the heartbeat, so
+workers drain every subtree and borrowed adds still land where workers find them.</p>
+<p><strong><code>boosted</code> 0 is the control.</strong> The heartbeat spins on the same core without calling <code>boost_n</code>.
+<code>oldest_ms</code> then equals the run duration (three 200ms windows here) and grows with the iteration
+count.</p>
+<p>Column definitions: <code>low a ms</code> is <code>low_per_ms</code> (the floor); wait is add-to-dispatch latency
+(<code>age_p50_ms</code> and <code>age_p99_ms</code>); <code>oldest waiting</code> is <code>oldest_ms</code> (the oldest undispatched <code>low</code>
+joblet at window close); <code>stream</code> is <code>items_per_second</code> in millions (<code>high</code> and <code>low</code> combined).
+<code>ticks_per_ms</code> reads 0.995 in every cell, confirming that the heartbeat held its period.</p>
+<p><strong>Spill lists go first on one call in four (<code>k_boost_spilled_first_period</code>).</strong> On the other three
+calls, resident entries go first, and either side uses any leftover budget. When entries always
+went first, a full tree whose removals continually seated <code>low</code> joblets starved the spill lists.
+See
+<a href="../../details/boost/#entry-order-walk-and-spilled-first-turns">boost.md</a>.</p>
+<h3 id="m1-max-boost">M1 Max: boost<a class="headerlink" href="#m1-max-boost" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>These tables come from one call in four</strong>, the <code>k_boost_spilled_first_period</code> setting at its default.</p>
+<p>16 <code>low</code> joblets a worker, which fits the tree:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>boosted a tick</th>
+<th>low a ms</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td><em>none dispatched</em></td>
+<td>600.0ms, the run</td>
+<td>72.3M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0.99</td>
+<td>16.0ms / 17.0ms</td>
+<td>16.0ms</td>
+<td>72.2M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>4</td>
+<td>3.97</td>
+<td>4.00ms / 5.03ms</td>
+<td>4.00ms</td>
+<td>72.3M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>16</td>
+<td>7.95</td>
+<td>2.00ms / 2.01ms</td>
+<td>2.00ms</td>
+<td>72.4M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0, the control</td>
+<td>0</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>489.1M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1</td>
+<td>0.99</td>
+<td>112.0ms / 113.0ms</td>
+<td>112.0ms</td>
+<td>486.9M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>4</td>
+<td>3.97</td>
+<td>28.0ms / 29.0ms</td>
+<td>28.0ms</td>
+<td>487.9M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>16</td>
+<td>15.89</td>
+<td>7.00ms / 8.04ms</td>
+<td>6.99ms</td>
+<td>489.0M</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_boost/.*/low:16/' --cols boosted \
+    --metrics low_per_ms,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,ticks_per_ms --rounds 3
+</code></pre></div>
+<p>4288 <code>low</code> joblets a worker, of which 256 a worker wait on a spill list. <code>reached</code> is
+<code>low_coverage_pct</code>, the share of the <code>low</code> joblets dispatched at least once in the run, and <code>spilled</code>
+is <code>max_spilled</code>:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>boosted a tick</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+<th>spilled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.2ms, the run</td>
+<td>20.7M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>16</td>
+<td>15.89</td>
+<td>100%</td>
+<td>228.1ms / 365.0ms</td>
+<td>400.1~[600.2]ms</td>
+<td>20.9M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>256</td>
+<td>254.3</td>
+<td>100%</td>
+<td>20.0ms / 31.1ms</td>
+<td>24.0~[39.0]ms</td>
+<td>20.9M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.5ms, the run</td>
+<td>138.7M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>16</td>
+<td>15.88</td>
+<td>27.2%</td>
+<td>237.6ms / 592.6ms</td>
+<td>600.6ms</td>
+<td>138.8M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>256</td>
+<td>254.2</td>
+<td>100%</td>
+<td>135.2~[145.0]ms / 199.1~[215.1]ms</td>
+<td>332.2~[428.2]ms</td>
+<td>146.6~[138.2]M</td>
+<td>1792</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_boost/.*/low:4288/' --cols boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,max_spilled --rounds 3
+</code></pre></div>
+<p><strong>The floor matches the budget per tick while the population is large enough to fill it.</strong> At seven
+workers, it reads 0.99, 3.97, and 15.89 joblets/ms for budgets of 1, 4, and 16 against 0.995
+ticks/ms. At one worker with budget 16, it reads 7.95 because 16 joblets that each require two
+ticks cap throughput at half the population per tick.</p>
+<p><strong>Each starved joblet waits the population divided by the floor.</strong> Sixteen joblets at 1/ms wait
+16.0ms; 112 joblets wait 112.0ms, 28.0ms, and 7.00ms at budgets 1, 4, and 16. The p99 stays within
+about 1ms of the median in every cell, and <code>oldest waiting</code> equals the median. Because <code>boost_n</code>
+walks entries from its previous stop position, it serves starved joblets in rotation and none waits
+for a second sweep. This table has no spill lists, so the spill-first turn has no effect.</p>
+<p><strong>The stream loses less than 1% when the population fits.</strong> It stays within 0.5% of the control at
+both worker counts. At budget 16, the boost executes about 32 read-modify-writes per millisecond on
+worker-owned leaf cache lines against about 483,000 stream operations.</p>
+<p><strong>Under overflow, the boost reaches every spilled joblet, mostly because the stream seats them.</strong>
+Each subtree holds about 4,000 resident <code>low</code> joblets, more than any budget. Each <code>high</code> removal
+seats a spilled joblet into the freed entry, and the matching <code>high</code> add evicts a resident <code>low</code>
+joblet to a spill list. Thus every <code>low</code> joblet is reached at one worker, and at seven workers with
+budget 256. At seven workers with budget 16, 27.2% coverage reflects the 600ms run duration (about
+9,500 dispatches across 30,016 joblets, with some repeats across the run).</p>
+<p><strong>The entry cursor receives three-quarters of the budget, and wait times follow that share.</strong> At
+budget 256, that share is about 190.7 joblets/ms. One worker's 4,288 joblets wait 20.0ms at the
+median versus 22.5ms predicted; seven workers' 30,016 joblets wait 135.2ms versus 157ms. Both
+medians beat the formula, likely because the spill-first turn boosts recently spilled joblets (not
+measured).</p>
+<p><strong>A joblet missed by the spill-first turn waits for the entry cursor, which advances at
+three-quarters speed.</strong> At one worker and budget 16, p99 reads 365.0ms. At seven workers and budget
+256, p99 reads 199.1~[215.1]ms (1.3 sweeps of 157ms), and <code>oldest waiting</code> reads 332.2~[428.2]ms
+(2.1 to 2.7 sweeps). See
+<a href="../../details/boost/#entry-order-walk-and-spilled-first-turns">boost.md</a> for the period-4 choice.</p>
+<p><strong>The spill-first turn does not slow the stream at seven workers on the M1 Max.</strong> Under overflow,
+stream throughput reads 0.1% above control at budget 16 and 5.7% above control at budget 256. At one
+worker it reads 1.0% above control at both budgets. Zen+ loses 5.8% at 31 workers; see
+<a href="#zen-boost">its subsection</a>.</p>
+<p><strong>Overflow slows the stream far more than any boost.</strong> Stream throughput drops from 72.3M to 20.7M
+ops/s at one worker and from 489.1M to 138.7M at seven workers because every operation hands off an
+entry to a spilled joblet and evicts another. Seven workers scale 6.7x over one because spill counts
+live in subtrees (<a href="../../details/spill_list/#per-subtree-spill-counts-and-masks">spill_list.md</a>) and
+borrow reads one tree-wide mask (<a href="../../details/free_mask_invariant/#free-subtree-mask">free_mask_invariant.md</a>).</p>
+<h3 id="zen-boost">Zen+: boost<a class="headerlink" href="#zen-boost" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>The heartbeat takes one of the 32 logical processors, so the loaded rows have 31 workers.</p>
+<p>16 <code>low</code> joblets a worker, which fits the tree, 496 at 31 workers:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>boosted a tick</th>
+<th>low a ms</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>66.7~[58.3]M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0.99</td>
+<td>16.0ms / 17.0ms</td>
+<td>16.0ms</td>
+<td>58.9M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>4</td>
+<td>3.97</td>
+<td>4.00ms / 5.03ms</td>
+<td>4.00ms</td>
+<td>58.9M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>16</td>
+<td>7.95</td>
+<td>2.00ms / 2.02ms</td>
+<td>2.00ms</td>
+<td>58.8M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>0, the control</td>
+<td>0</td>
+<td><em>none dispatched</em></td>
+<td>600.6ms, the run</td>
+<td>1513.0~[1409.3]M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>1</td>
+<td>0.99</td>
+<td>301.5ms / 498.0ms</td>
+<td>498.0ms</td>
+<td>1519.2M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>4</td>
+<td>3.97</td>
+<td>124.0ms / 125.0ms</td>
+<td>124.0ms</td>
+<td>1516.7M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>16</td>
+<td>15.89</td>
+<td>31.0ms / 32.1ms</td>
+<td>31.0ms</td>
+<td>1518.2M</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_boost/.*/low:16/' --cols boosted \
+    --metrics low_per_ms,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,ticks_per_ms --rounds 3
+</code></pre></div>
+<p>4288 <code>low</code> joblets a worker, of which 256 a worker wait on a spill list, 132,928 and 7936 at 31
+workers. <code>reached</code> is <code>low_coverage_pct</code> and <code>spilled</code> is <code>max_spilled</code>:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>boosted a tick</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+<th>spilled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.3ms, the run</td>
+<td>9.94M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>16</td>
+<td>15.89</td>
+<td>100%</td>
+<td>225.2ms / 367.1ms</td>
+<td>399.0~[422.1]ms</td>
+<td>10.15M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>256</td>
+<td>254.3</td>
+<td>100%</td>
+<td>20.0ms / 31.0~[34.0]ms</td>
+<td>22.0~[37.0]ms</td>
+<td>10.11M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>31</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>603.6ms, the run</td>
+<td>254.1M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>16</td>
+<td>15.78~[14.37]</td>
+<td>6.71~[6.37]%</td>
+<td>268.6~[294.2]ms / 596.6ms</td>
+<td>603.8ms</td>
+<td>239.4~[220.7]M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>256</td>
+<td>252.5~[231.6]</td>
+<td>91.49%</td>
+<td>221.9~[257.1]ms / 594.3~[636.4]ms</td>
+<td>604.3~[643.4]ms, the run</td>
+<td>239.4~[223.4]M</td>
+<td>7936</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_boost/.*/low:4288/' --cols boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,max_spilled --rounds 3
+</code></pre></div>
+<p><strong>The floor matches the budget per tick at both 1 and 31 workers.</strong> It reads 0.99, 3.97, and 15.89
+joblets/ms for budgets of 1, 4, and 16 against 0.994 to 0.995 ticks/ms. At one worker and budget
+16, it reads 7.95 because 16 joblets that each need two ticks cap throughput at half the population
+per tick.</p>
+<p><strong>The oldest joblet waits the population divided by the floor.</strong> Dividing 496 joblets by 0.99,
+3.97, and 15.89/ms gives 499ms, 125ms, and 31.2ms; <code>oldest waiting</code> reads 498.0ms, 124.0ms, and
+31.0ms. At budgets 4 and 16, median and p99 stay within about 1ms of that value. <strong>At budget 1, the
+median is lower (301.5ms), likely because one 499ms sweep takes most of the 600ms run</strong>, so most
+dispatches come from the first sweep whose joblets started at t = 0 (not measured).</p>
+<p><strong>The stream loses less than 0.4% when the population fits.</strong> At 31 workers, throughput stays
+within 0.4% of the best control round.</p>
+<p><strong>Under overflow, one worker reaches every spilled joblet, and 31 workers reach 91.49% at budget
+256.</strong> Because spill lists take one call in four, resident entries get three calls in four. At
+252.5/ms, one sweep of 132,928 joblets takes about 700ms, which exceeds the 600ms run. At budget 16,
+6.71% coverage reflects the 600ms run (about 9,500 dispatches).</p>
+<p><strong>At one worker, a joblet can wait longer than one sweep.</strong> At budget 16, <code>oldest waiting</code> reads
+399.0~[422.1]ms and p99 reads 367.1ms because a joblet missed by the spill-first turn waits for the
+entry cursor, which moves at three-quarters speed.</p>
+<p><strong>Under overflow, the boost slows the stream by 5.8% at 31 workers.</strong> Stream throughput reads
+239.4M ops/s at budgets 16 and 256 against 254.1M control (cause not measured). At one worker,
+throughput reads 2.1% and 1.7% above control.</p>
+<p><strong>Overflow slows the stream far more than any boost.</strong> Stream throughput drops from 66.7M to 9.94M
+ops/s at one worker and from 1513.0M to 254.1M at 31 workers. Thirty-one workers scale 25.6x under
+overflow versus 25.7x when the population fits.</p>
+<h3 id="both-machines-boost">Both machines: boost<a class="headerlink" href="#both-machines-boost" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The floor equals the budget per tick on both machines</strong> (<a href="#m1-max-boost">7 workers on M1 Max</a>,
+  <a href="#zen-boost">31 on Zen+</a>): 0.99, 3.97, and 15.89 joblets/ms for budgets 1, 4, and 16.</li>
+<li><strong>Each starved joblet waits the population divided by the floor on both machines.</strong> M1 Max's 112
+  joblets wait <a href="#m1-max-boost">112.0ms, 28.0ms, and 7.00ms</a>, and Zen+'s 496 joblets wait up to
+  <a href="#zen-boost">498.0ms, 124.0ms, and 31.0ms</a>. Both serve starved joblets in rotation.</li>
+<li><strong>When the population fits, the boost costs the stream less than 1% on both machines</strong>
+  (<a href="#m1-max-boost">within 0.4% on M1 Max</a> and <a href="#zen-boost">within 0.4% on Zen+</a>). Under overflow,
+  Zen+ loses <a href="#zen-boost">5.8% at 31 workers</a> with the spill-first turn, whereas M1 Max reads
+  <a href="#m1-max-boost">0.1% to 5.7% above control at seven</a>.</li>
+<li><strong>Under overflow, the 600ms run completes a sweep on M1 Max but not on Zen+.</strong> Population scales
+  with worker count while run length stays fixed. At budget 256, M1 Max sweeps in
+  <a href="#m1-max-boost">about 157ms and reaches 100%</a>, whereas Zen+ needs about 700ms and
+  <a href="#zen-boost">reaches 91.49%</a>.</li>
+<li><strong>The spill-first turn lengthens the one-worker tail on both machines</strong>: p99 at budget 16 reads
+  <a href="#m1-max-boost">365.0ms on M1 Max</a> and <a href="#zen-boost">367.1ms on Zen+</a>. Each machine subsection
+  compares this against entry-first order.</li>
+</ul>
+<h2 id="how-long-a-starved-removal-lets-starved-work-wait">How long a starved removal lets starved work wait<a class="headerlink" href="#how-long-a-starved-removal-lets-starved-work-wait" title="Permanent link">&para;</a></h2>
+<p><strong>Result: one starved <code>try_remove</code> call in P gives the starved priority a floor of removals divided
+by P, and when the population fits, each starved joblet waits the population divided by that
+floor.</strong> On the M1 Max, 112 <code>low</code> joblets behind seven saturated workers wait 23.1ms at period
+100000 and 0.23ms at period 1000, with 100% coverage. On Zen+, 496 <code>low</code> joblets behind 31 workers
+wait 33.8ms and 0.34ms. With the feature compiled in and strict mode active, stream throughput
+reads 1.0% to 3.3% above the boost control on the M1 Max and 3.1% below to 2.5% above on Zen+,
+within cross-binary noise. <strong>Under overflow, the floor holds but coverage drops.</strong> The resident
+turn serves every joblet in rotation, whereas the spill-list turn phase-locks with the constant
+stream and repeats a small subset of joblets.</p>
+<p><code>bm_priority_starved</code> replaces the heartbeat call in <code>bm_priority_boost</code> with
+<code>k_starved_removal_period</code>. The workload, idle heartbeat thread, and counters match
+<a href="#how-long-a-boost-lets-starved-work-wait">the boost question</a>. Each worker context uses the sweep
+period. One call in P serves a priority below the highest populated one (here <code>low</code>), alternating
+between spill lists and resident entries. See
+<a href="../../details/starved_removal/">starved_removal.md</a>.</p>
+<p><strong><code>period</code> 0 is the strict control, compiled with the countdown active.</strong> Each context stays
+strict and serves no <code>low</code> work, yet still executes the countdown on every call. The tables list
+the boost control (<code>boosted</code> 0) from the same run alongside it to isolate the countdown cost.</p>
+<p><strong>The sweep starts at 1000 and avoids multiples of 256</strong> for two reasons noted in
+<code>bench_priority.cpp</code>. Below 1000, timestamp overhead dominates: at period 16, seven workers
+dispatched 13.7M <code>low</code> joblets/s and stream throughput dropped from 477M to 218M ops/s. Second,
+256 is the overflow spill-list length per subtree, where a multiple locks the spill turn onto one
+joblet; see
+<a href="../../details/starved_removal/#single-stream-spill-phase-lock">starved_removal.md</a>.</p>
+<p>Column definitions match the boost section: <code>low a ms</code> is <code>low_per_ms</code> (floor), <code>reached</code> is
+<code>low_coverage_pct</code>, wait is <code>age_p50_ms</code> / <code>age_p99_ms</code>, <code>oldest waiting</code> is <code>oldest_ms</code>, <code>stream</code>
+is <code>items_per_second</code>, and <code>spilled</code> is <code>max_spilled</code>.</p>
+<h3 id="m1-max-starved-removal">M1 Max: starved removal<a class="headerlink" href="#m1-max-starved-removal" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p>16 <code>low</code> joblets a worker, which fits the tree:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>period</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.0ms, the run</td>
+<td>72.4M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>71.4M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1000</td>
+<td>71.24</td>
+<td>100%</td>
+<td>0.223ms / 0.249~[0.263]ms</td>
+<td>0.220~[0.248]ms</td>
+<td>71.2M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10000</td>
+<td>7.12</td>
+<td>100%</td>
+<td>2.24ms / 2.34ms</td>
+<td>2.24ms</td>
+<td>71.2M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>100000</td>
+<td>0.712</td>
+<td>100%</td>
+<td>22.5ms / 22.7ms</td>
+<td>22.3ms</td>
+<td>71.2M</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>486.5M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>481.0M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1000</td>
+<td>472.7</td>
+<td>100%</td>
+<td>0.234ms / 0.299~[0.342]ms</td>
+<td>0.233~[0.347]ms</td>
+<td>472.7M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>10000</td>
+<td>47.94</td>
+<td>100%</td>
+<td>2.31ms / 2.66~[2.83]ms</td>
+<td>2.32~[2.69]ms</td>
+<td>479.5M</td>
+</tr>
+<tr>
+<td>7</td>
+<td>100000</td>
+<td>4.81</td>
+<td>100%</td>
+<td>23.1ms / 24.5~[27.4]ms</td>
+<td>23.6~[24.8]ms</td>
+<td>482.4M</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_(boost/workers:[0-9]+/boosted:0|starved/.*)/low:16/' --cols period,boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second --rounds 3
+</code></pre></div>
+<p>4288 <code>low</code> joblets a worker, of which 256 a worker wait on a spill list:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>period</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+<th>spilled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.2ms, the run</td>
+<td>20.6M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.2ms, the run</td>
+<td>20.7M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1000</td>
+<td>20.75</td>
+<td>94.8%</td>
+<td>1.67~[1.83]ms / 390.6ms</td>
+<td>600.2ms, the run</td>
+<td>20.8M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10000</td>
+<td>2.07</td>
+<td>14.7%</td>
+<td>7.81ms / 587.7ms</td>
+<td>600.2ms, the run</td>
+<td>20.7M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>100000</td>
+<td>0.207</td>
+<td>1.54%</td>
+<td>38.7ms / 583.4ms</td>
+<td>600.2ms, the run</td>
+<td>20.7M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.6ms, the run</td>
+<td>138.5M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.6ms, the run</td>
+<td>144.1M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1000</td>
+<td>137.9</td>
+<td>99.65%</td>
+<td>25.3~[40.8]ms / 446.5ms</td>
+<td>600.6ms, the run</td>
+<td>137.9M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>10000</td>
+<td>14.27</td>
+<td>15.44%</td>
+<td>85.8~[107.8]ms / 588.5ms</td>
+<td>600.5ms, the run</td>
+<td>142.8M</td>
+<td>1792</td>
+</tr>
+<tr>
+<td>7</td>
+<td>100000</td>
+<td>1.39</td>
+<td>2.29~[1.59]%</td>
+<td>74.6~[219.9]ms / 589.6ms</td>
+<td>600.6ms, the run</td>
+<td>139.9M</td>
+<td>1792</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_(boost/workers:[0-9]+/boosted:0|starved/.*)/low:4288/' --cols period,boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,max_spilled --rounds 3
+</code></pre></div>
+<p><strong>The floor equals removals divided by the period.</strong> One worker completes 71.2M removals/s, giving
+floors of 71.24, 7.12, and 0.712 joblets/ms at periods 1000, 10000, and 100000. Seven workers read
+472.7, 47.94, and 4.81. Under overflow, the slower stream lowers the floor proportionally (20.75,
+2.07, and 0.207 at one worker). The floor needs neither a heartbeat nor a clock.</p>
+<p><strong>When the population fits, each starved joblet waits the population divided by the floor, with
+100% coverage.</strong> At period 100000, 16 / 0.712 = 22.5ms (measured 22.5ms), and 112 / 4.81 = 23.3ms
+(measured 23.1ms). <code>oldest waiting</code> matches the median in every cell, so no joblet waits for a
+second lap; each served priority keeps its own cursor
+(<a href="../../details/starved_removal/#rules-and-per-priority-cursors">starved_removal.md</a>).</p>
+<p><strong>The countdown adds no measurable cost to the stream.</strong> The strict control reads 1.0% to 1.2%
+above the boost control when the population fits, and 1.4% to 3.3% above under overflow (layout
+noise between two binaries). Period 1000 slows seven workers by 1.9% against their control while
+timestamping 467,600 dispatches/s. At 10000 and above, one worker stays within 0.4% of control and
+seven workers stay within run spread.</p>
+<p><strong>Under overflow, the resident turn serves every joblet in rotation, whereas the spill turn
+phase-locks.</strong> At period 1000, one worker reaches 94.8% of 4288 joblets (4064: all 4032 resident
+entries plus 32 of 256 spilled), and <code>oldest waiting</code> hits the full run. At 10000 and 100000, the
+600ms run is too short for a full lap (1248 dispatches at 2.08/ms) and reaches 14.7% and 1.54%,
+roughly half the dispatches; see
+<a href="../../details/starved_removal/#single-stream-spill-phase-lock">starved_removal.md</a>.
+<strong>Seven workers break the lock at period 1000 and reach 99.65%.</strong> At 10000 they reach 15.44%,
+roughly half of the run's dispatches, so the lock persists in part.</p>
+<p><strong>The overflow p99 reflects the phase lock, not the floor.</strong> At period 1000, one worker reads a
+1.67ms median and a 390.6ms p99. Repeatedly served spilled joblets wait briefly, while resident
+joblets wait about one lap (4288 joblets at half of 20.75/ms is 413ms).</p>
+<h3 id="zen-starved-removal">Zen+: starved removal<a class="headerlink" href="#zen-starved-removal" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>The heartbeat takes one of the 32 logical processors, so the loaded rows have 31 workers.</p>
+<p>16 <code>low</code> joblets a worker, which fits the tree, 496 at 31 workers:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>period</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>65.1~[58.6]M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.1ms, the run</td>
+<td>66.72M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1000</td>
+<td>66.49</td>
+<td>100%</td>
+<td>0.240ms / 0.245~[0.285]ms</td>
+<td>0.240ms</td>
+<td>66.49M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10000</td>
+<td>6.67</td>
+<td>100%</td>
+<td>2.40ms / 2.42ms</td>
+<td>2.32ms</td>
+<td>66.69M</td>
+</tr>
+<tr>
+<td>1</td>
+<td>100000</td>
+<td>0.667</td>
+<td>100%</td>
+<td>23.98ms / 24.01~[25.50]ms</td>
+<td>23.81ms</td>
+<td>66.73M</td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.6ms, the run</td>
+<td>1521.3M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>601.0ms, the run</td>
+<td>1473.8~[1361.6]M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>1000</td>
+<td>1458~[1265]</td>
+<td>100%</td>
+<td>0.335ms / 0.374ms</td>
+<td>2.03~[8.30]ms</td>
+<td>1457.8~[1264.6]M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>10000</td>
+<td>147.0~[133.2]</td>
+<td>100%</td>
+<td>3.34ms / 4.84~[21.73]ms</td>
+<td>3.82~[24.53]ms</td>
+<td>1469.9~[1331.9]M</td>
+</tr>
+<tr>
+<td>31</td>
+<td>100000</td>
+<td>14.69~[13.50]</td>
+<td>100%</td>
+<td>33.78ms / 38.63~[66.95]ms</td>
+<td>36.69~[66.75]ms</td>
+<td>1472.3~[1352.4]M</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_(boost/workers:[0-9]+/boosted:0|starved/.*)/low:16/' --cols period,boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second --rounds 3
+</code></pre></div>
+<p>4288 <code>low</code> joblets a worker, of which 256 a worker wait on a spill list, 132,928 and 7936 at 31
+workers:</p>
+<table>
+<thead>
+<tr>
+<th>workers</th>
+<th>period</th>
+<th>low a ms</th>
+<th>reached</th>
+<th>wait p50 / p99</th>
+<th>oldest waiting</th>
+<th>stream</th>
+<th>spilled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.2ms, the run</td>
+<td>10.26M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>600.2ms, the run</td>
+<td>9.97M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1000</td>
+<td>9.96</td>
+<td>70.08%</td>
+<td>3.25~[10.01]ms / 588.1ms</td>
+<td>600.2ms, the run</td>
+<td>9.96M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10000</td>
+<td>0.988</td>
+<td>7.11%</td>
+<td>16.28ms / 588.2ms</td>
+<td>600.1ms, the run</td>
+<td>9.90M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>1</td>
+<td>100000</td>
+<td>0.098</td>
+<td>0.793%</td>
+<td>80.68ms / 593.1ms</td>
+<td>600.2ms, the run</td>
+<td>9.95M</td>
+<td>256</td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>boosted</code> 0, the boost control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>604.5ms, the run</td>
+<td>254.2~[231.3]M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>0, the control</td>
+<td>0</td>
+<td>0%</td>
+<td><em>none dispatched</em></td>
+<td>605.0ms, the run</td>
+<td>254.6~[234.4]M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>1000</td>
+<td>254.1~[235.1]</td>
+<td>59.25%</td>
+<td>37.54~[54.04]ms / 592.0ms</td>
+<td>604.2ms, the run</td>
+<td>254.1~[235.1]M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>10000</td>
+<td>25.34~[23.41]</td>
+<td>6.77~[6.20]%</td>
+<td>70.70~[136.6]ms / 593.0~[628.2]ms</td>
+<td>604.1~[639.3]ms, the run</td>
+<td>253.7~[234.3]M</td>
+<td>7936</td>
+</tr>
+<tr>
+<td>31</td>
+<td>100000</td>
+<td>2.53~[2.27]</td>
+<td>0.907~[0.636]%</td>
+<td>62.38~[242.5]ms / 594.5ms</td>
+<td>603.9ms, the run</td>
+<td>254.6~[229.6]M</td>
+<td>7936</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_priority_(boost/workers:[0-9]+/boosted:0|starved/.*)/low:4288/' --cols period,boosted \
+    --metrics low_per_ms,low_coverage_pct,age_p50_ms,age_p99_ms,oldest_ms,items_per_second,max_spilled --rounds 3
+</code></pre></div>
+<p><strong>The floor equals removals divided by the period.</strong> One worker completes 66.7M removals/s, giving
+floors of 66.49, 6.67, and 0.667 joblets/ms at periods 1000, 10000, and 100000. Thirty-one workers
+complete 1473.8M removals/s and read 1458, 147.0, and 14.69. Under overflow, one worker reads
+9.96, 0.988, and 0.098.</p>
+<p><strong>When the population fits, each starved joblet waits the population divided by the floor, with
+100% coverage.</strong> Dividing 496 joblets by 14.69, 147.0, and 1458/ms gives 33.8ms, 3.37ms, and
+0.340ms; medians read 33.78ms, 3.34ms, and 0.335ms. At one worker, 16 / 0.667 = 24.0ms (measured
+23.98ms). In the best round of every cell, p99 stays within 4.9ms of the median.</p>
+<p><strong>The countdown adds no measurable cost to the stream.</strong> At 31 workers, the strict control reads
+3.1% below the boost control when the population fits and 0.2% above under overflow. Period 1000
+costs 0.3% at one worker and 1.1% at 31 workers when the population fits. At 10000 and above,
+every cell stays within 0.3% of control.</p>
+<p><strong>Under overflow, one worker reaches fewer joblets than on the M1 Max because the 600ms run is
+shorter than one lap.</strong> One worker removes 9.97M joblets/s here, giving the resident turn 4.98
+joblets/ms. One lap of 4032 resident entries takes about 810ms. At period 1000, the row reaches
+70.08% (3005 joblets: about 2989 resident plus 16 spilled).</p>
+<p><strong>The coverage counts at every period match the spill-turn lock formula.</strong> One worker's spill turn
+serves <code>256 / gcd(2 * period, 256)</code> distinct joblets: 16, 8, and 4 at periods 1000, 10000, and
+100000. Measured coverage is 3005, 305, and 34 joblets, matching half the dispatches plus 16, 9,
+and 4. See
+<a href="../../details/starved_removal/#single-stream-spill-phase-lock">starved_removal.md</a>.</p>
+<p><strong>At 31 workers, the run is shorter than one lap, and multiple workers partially break the lock.</strong>
+At period 1000, one resident lap takes about 980ms. Coverage reaches 59.25% (about 2,541 joblets
+per worker), versus about 2,468 from the resident turn; the remaining ~73 come from the spill turn
+(versus 16 for one worker). At 10000 and 100000, the excess is about 70 and 14 (versus 8 and 4).
+These estimates assume the resident turn serves each joblet once per lap (not measured). The 600ms
+run is too short to test full spill-list coverage.</p>
+<p><strong>The overflow p99 equals the run duration, not the floor.</strong> Every cell reads 588ms to 595ms
+because a resident lap exceeds 600ms. At one worker and period 1000, the 3.25ms median reflects
+the small set of spilled joblets served repeatedly.</p>
+<p><strong>Under overflow, starved removal costs the stream less than <code>boost_n</code>.</strong> At 31 workers, period
+1000 reads 0.2% below control, whereas
+<a href="#zen-boost">the boost reads 5.8% under its control</a> on the same population. The two deliver
+different floors, and the cause of the boost slowdown is not measured.</p>
+<h3 id="both-machines-starved-removal">Both machines: starved removal<a class="headerlink" href="#both-machines-starved-removal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The floor equals removals divided by the period on both machines.</strong> One worker reads
+  <a href="#m1-max-starved-removal">71.24, 7.12, and 0.712 joblets/ms on M1 Max</a> and
+  <a href="#zen-starved-removal">66.49, 6.67, and 0.667 on Zen+</a> at periods 1000, 10000, and 100000.</li>
+<li><strong>When the population fits, each starved joblet waits the population divided by the floor with
+  100% coverage on both machines.</strong> At period 100000, M1 Max's 112 joblets wait
+  <a href="#m1-max-starved-removal">23.1ms</a> and Zen+'s 496 wait <a href="#zen-starved-removal">33.8ms</a>, with
+  <code>oldest waiting</code> close to the median on both.</li>
+<li><strong>The countdown adds no measurable cost on either machine.</strong> Period 1000 costs the loaded stream
+  <a href="#m1-max-starved-removal">1.7% on M1 Max</a> and <a href="#zen-starved-removal">1.1% on Zen+</a>.</li>
+<li><strong>Under overflow, the 600ms run completes one worker lap on M1 Max but not on Zen+.</strong> One worker
+  reaches <a href="#m1-max-starved-removal">94.8% on M1 Max</a> and <a href="#zen-starved-removal">70.08% on Zen+</a>,
+  matching resident dispatches plus the spill-turn lock subset on both.</li>
+<li><strong>Multiple workers break the lock on both machines, though only M1 Max finishes a full lap.</strong>
+  M1 Max's seven workers <a href="#m1-max-starved-removal">reach 99.65% at period 1000</a>; Zen+'s 31 workers
+  <a href="#zen-starved-removal">serve about 73 spilled joblets per worker versus 16 under the lock</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Nicholas Frechette and Joblet contributors
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

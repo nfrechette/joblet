@@ -1,0 +1,7739 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A portable, header-only C++20 task scheduler for real-time applications on 64-bit platforms">
+      
+      
+      
+        <link rel="canonical" href="https://nfrechette.github.io/joblet/main/benchmarks/scaling/">
+      
+      
+        <link rel="prev" href="../starvation/">
+      
+      
+        <link rel="next" href="../topology/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../images/joblet_logo.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Scaling - Joblet</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#benchmarks-scaling" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Joblet" class="md-header__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Joblet
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Scaling
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Use the dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use the light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Use the light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Joblet" class="md-nav__button md-logo" aria-label="Joblet" data-md-component="logo">
+      
+  <img src="../../images/joblet_logo.jpg" alt="logo">
+
+    </a>
+    Joblet
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nfrechette/joblet" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nfrechette/joblet
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../prior_art/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prior art
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_settings.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_thread_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_thread_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_boost_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_boost_context.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_tree_stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_tree_stats.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_priority/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_priority.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_dispatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_dispatch.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_utils.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/joblet_version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_version.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmarks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_m1_max/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apple M1 Max
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmark_zen_plus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AMD Zen+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Measurements
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../one_operation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One operation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../priorities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priorities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../starvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-scales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it scales
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it scales">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Occupancy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Occupancy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-empty-leaf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: empty leaf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Oversubscription
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Oversubscription">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-producer-n-consumers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One producer, N consumers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One producer, N consumers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-producer-that-adds-while-the-consumers-drain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One producer that adds while the consumers drain
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One producer that adds while the consumers drain">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bursts-and-what-a-structure-costs-on-the-way-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bursts, and what a structure costs on the way down
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bursts, and what a structure costs on the way down">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-every-thread-overflows-at-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When every thread overflows at once
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When every thread overflows at once">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wide_graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wide graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fork_join/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fork-join
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publish_groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publish groups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fairness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fairness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../steal_policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation details
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation details
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masks, memory order, and liveness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Masks, memory order, and liveness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/work_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Work Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_mask_invariant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Mask Invariant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/reservation_memory_order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single Bit Reservation and Acquire Memory Order
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/miss_and_parking_guarantee/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Miss and Parking Guarantee
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/idle_subtree_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Idle Subtree Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topologies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topologies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/single_subtree_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-Subtree Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/multi_domain_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Domain Tree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocation, batching, overflow, and tags
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Allocation, batching, overflow, and tags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/free_entry_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Free Entry Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/batch_add/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Batch Add
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/spill_list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Spill List
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/joblet_tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Bit Joblet Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starvation defense
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Starvation defense
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/boost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Boost
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent, codegen, and stealing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Descent, codegen, and stealing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Descent Bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/descent_and_tail_calls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Descent Split, Tail Calls, and ABI Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/bulk_steal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk Steal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/masked_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Masked Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/steal_order_policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steal Order Policies and Locality Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory layout and API design
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Memory layout and API design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/cache_line_padding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache-Line Padding and the 128-Byte Floor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/object_model_and_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object Model and Thread Registration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/entry_point_inlining/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiler-Driven Entry-Point Inlining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../details/template_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template Parameters: Priority Count and Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Idea graveyard
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Idea graveyard
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work mask deferral
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Work mask deferral
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_work_mask_clear_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Broader work mask clear deferral variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/adaptive_deferred_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adapt deferred leaf clear per context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tree and leaf layout
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tree and leaf layout
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/drop_leaf_level/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shallower tree that drops the leaf level
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/pack_leaf_entry_bitfields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaf entry state packed into bit fields of one word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/byte_per_entry_leaf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One byte per entry in place of a leaf's five bit masks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/merge_leaf_masks_128bit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge a leaf work mask and free mask into one 128-bit word
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/spread_joblet_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spread joblet entries across cache lines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/colocate_leaf_entries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Place Each Leaf's Joblet Entries Beside the Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shared_subtree_per_cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Share one subtree across a small group of threads in one cluster
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/void_pointers_and_growable_tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use void pointers and a tree that grows on demand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomics, memory order, and publication
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Atomics, memory order, and publication
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/avoid_leaf_atomic_serialization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three ways to prevent leaf atomic serialization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/lock_bts_btr_reservation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LOCK BTS and LOCK BTR for reservation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/unified_free_cache_publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unified publish form for the free entry cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/relaxed_priority_walk_fence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relaxed priority walk with one acquire fence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/defer_add_publication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Defer add publication to a local stash
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/two_step_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-Step Removal to Keep an Entry Across Reschedule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority walk, descent, and removal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Priority walk, descent, and removal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/prefetch_entry_line_from_bias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prefetch the entry cache line from the descent bias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_loop_bit_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace the priority loop with a bit scan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/hoist_descent_mask_loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hoist all descent mask loads before the first branch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/remove_spilled_work_gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remove the spilled work gate on the success path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/shorter_removal_tail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A shorter removal tail
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_priority_branches_root_line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-Priority Branches to Prevent Speculative Root Line Bounces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/leaf_lane_stepping_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Four leaf lane step variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root scan, stealing, and steal policies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Root scan, stealing, and steal policies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/single_priority_root_scan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-priority root scan with caller retry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/bulk_steal_tuning_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bulk steal tuning variants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/owner_only_root_bit_clear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Owner-Only Root Bit Clear
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/thief_leaves_last_joblet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thief Leaves the Last Joblet of a Leaf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/steal_policy_rejected_variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejected Steal Policies: Zero Mask, Miss Count, Long Wait, and Default Tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/caller_priority_order_guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caller Guard for Priority Order Under a Steal Mask
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/priority_mask_skip_tiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Priority Mask That Skips Steal Tiers for Idle Workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Codegen, tail calls, and ABI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Codegen, tail calls, and ABI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_descent_calling_convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alternate Win64 ABIs for the descent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/musttail_attribute/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Must-tail attribute on descent and add tail calls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/win64_register_pressure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Win64 register pressure attempts on the drain and walk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost, starvation, and API boundaries
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Boost, starvation, and API boundaries
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/boost_entries_before_spill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Boost Leaf Entries Before Spill Lists on Every Call
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/replace_boost_with_starved_removal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replace boost_n With Starved Removal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/tick_phase_helper_and_layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a tick phase helper and alternate phase priority layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/per_sleeper_idle_mask/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Track one idle mask bit per sleeper instead of per subtree
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark harness
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmark harness
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/round_barrier_m1_parking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Round-barrier parking workarounds on M1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/m1_chase_5_to_7_threads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    M1 Max task graph chase loss at five to seven threads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../graveyard/zen_stencil_counters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zen+ pre-cache AMD uProf counters for the task graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-scales" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it scales
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it scales">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-steady-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: steady state
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Occupancy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Occupancy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-empty-leaf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: empty leaf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-occupancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: occupancy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Oversubscription
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Oversubscription">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-oversubscription" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: oversubscription
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-producer-n-consumers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One producer, N consumers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One producer, N consumers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-seeded-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: seeded handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-producer-that-adds-while-the-consumers-drain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One producer that adds while the consumers drain
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One producer that adds while the consumers drain">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-streamed-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: streamed handoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bursts-and-what-a-structure-costs-on-the-way-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bursts, and what a structure costs on the way down
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bursts, and what a structure costs on the way down">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-bursts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: bursts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-every-thread-overflows-at-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When every thread overflows at once
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When every thread overflows at once">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m1-max-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M1 Max: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zen-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zen+: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#both-machines-contended-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both machines: contended overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="benchmarks-scaling">Benchmarks: scaling<a class="headerlink" href="#benchmarks-scaling" title="Permanent link">&para;</a></h1>
+<p>This document measures how each structure behaves as thread count grows: the steady-state loop,
+resident population size, threads that share one structure, one producer that feeds many consumers,
+and a burst that drains to empty. Each question has one subsection per machine and one subsection
+that compares the conclusions of both machines.</p>
+<p>Read <a href="../../benchmark/">benchmark.md</a> for how to interpret a cell. The platform documents describe
+the hardware: <a href="../../benchmark_m1_max/#the-machine">the M1 Max</a> (8 performance cores) and
+<a href="../../benchmark_zen_plus/#the-machine">Zen+</a> (16 cores, 32 threads). <strong>Because the two sweeps use
+different thread counts, do not compare raw numbers across machines.</strong></p>
+<table>
+<thead>
+<tr>
+<th>question</th>
+<th>M1 Max</th>
+<th>Zen+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#how-it-scales">How it scales</a></td>
+<td><a href="#m1-max-steady-state">joblet 7.53x over 8 threads, Work Contracts 4.17x</a></td>
+<td><a href="#zen-steady-state">21.4x over 32, Work Contracts 4.94x</a></td>
+</tr>
+<tr>
+<td><a href="#occupancy">Occupancy</a></td>
+<td><a href="#m1-max-occupancy">16x the population costs at most 1.5%</a></td>
+<td><a href="#zen-occupancy">at most 1.5%</a></td>
+</tr>
+<tr>
+<td><a href="#oversubscription">Oversubscription</a></td>
+<td><a href="#m1-max-oversubscription">8 threads on one: joblet 7.8x, a queue 154x to 169x</a></td>
+<td><a href="#zen-oversubscription">32 threads on one: 7.29x against 365x to 115981x</a></td>
+</tr>
+<tr>
+<td><a href="#one-producer-n-consumers">One producer, N consumers</a></td>
+<td><a href="#m1-max-seeded-handoff">joblet loses 1.4x over 7 consumers, the rest 9.8x to 25x</a></td>
+<td><a href="#zen-seeded-handoff">joblet leads every column from 2 consumers</a></td>
+</tr>
+<tr>
+<td><a href="#one-producer-that-adds-while-the-consumers-drain">One producer that adds while the consumers drain</a></td>
+<td><a href="#m1-max-streamed-handoff">joblet leads every column at weight 0</a></td>
+<td><a href="#zen-streamed-handoff">joblet leads only 1 and 2 consumers at weight 0</a></td>
+</tr>
+<tr>
+<td><a href="#when-every-thread-overflows-at-once">When every thread overflows at once</a></td>
+<td><a href="#m1-max-contended-overflow">2.88ns aggregate at 8 threads</a></td>
+<td><a href="#zen-contended-overflow">4.69ns at 24 threads</a></td>
+</tr>
+<tr>
+<td><a href="#bursts-and-what-a-structure-costs-on-the-way-down">Bursts</a></td>
+<td><a href="#m1-max-bursts">a queue per thread is ahead of joblet at 8 threads</a></td>
+<td><a href="#zen-bursts">joblet takes every multi threaded cell</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-it-scales">How it scales<a class="headerlink" href="#how-it-scales" title="Permanent link">&para;</a></h2>
+<p><strong>Result: joblet scales nearly linearly on both machines, and its lead over Work Contracts grows
+with thread count: 3.89x at 8 threads on the M1 Max and about 11.8x at 32 threads on Zen+.</strong> A
+queue per thread matches joblet on the M1 Max and trails by 1.57x on Zen+. Both unindexed queue
+policies collapse as threads increase.</p>
+<p>N threads run over N structures, each removing and re-adding 64 work items per thread. Values are
+in millions of operations per second at weight 0, with dispatch included on every arm. Weight 0
+stresses the data structure most directly; see
+<a href="../calibration/#the-contention-weight">The contention weight</a>. Each thread fills one leaf, so each
+operation pays the extra release atomic from <a href="../../benchmark/#leaf-density">Leaf density</a>, which
+is a per-operation cost rather than contention.</p>
+<p><strong>The priority column matters.</strong> Only three arms support priorities, and each pays for empty higher
+priorities: joblet checks four root masks in priority order, the queue per priority scans four
+queues in order, and the masked queue reads one mask word per priority. A <code>normal</code> row on any of
+those three checks past <code>realtime</code> and <code>high</code> before finding work. <code>none</code> means the arm has no
+priorities.</p>
+<p><strong>The Work Contracts row marked with a dagger uses their own driver, not this suite.</strong>
+<code>-compare_wc</code> builds their <code>src/executable/benchmark</code> as <code>wc_ref</code> beside <code>joblet_bench</code> with the
+platform shim; see <a href="../../benchmark/#the-work-contracts-arm">benchmark.md</a>.
+<code>bench/regen.py --section '^How it scales$'</code> runs joblet's three interleaved rounds and then
+<code>wc_ref</code> in the same session. <code>bm_wc_scaling_local</code> runs at one thread only as
+<a href="../calibration/#the-work-contracts-arm-is-calibrated">a calibration anchor</a> because in this harness
+their per-thread counts diverge (<code>thread_cv</code> 0.3 to 1.3). <strong>That divergence does not come from this
+harness</strong>: a standalone reproduction of their loop with one continuous window and no Google
+Benchmark diverges the same way (<code>thread_cv</code> up to 1.9, without their per-task counter array and
+unpinned). Treat their row as accurate to about 10%. <strong>It is also a floor</strong>, because
+<a href="../calibration/#what-their-padding-costs-them">their padding</a> penalizes them on this row.</p>
+<h3 id="m1-max-steady-state">M1 Max: steady state<a class="headerlink" href="#m1-max-steady-state" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<table>
+<thead>
+<tr>
+<th>threads</th>
+<th>priority</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>6</th>
+<th>8</th>
+<th>scale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>realtime</td>
+<td>75.5</td>
+<td>149.1</td>
+<td>293.5</td>
+<td>435.9</td>
+<td>573.5</td>
+<td>7.60x</td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>normal</td>
+<td>75.0</td>
+<td>146.7</td>
+<td>288.4</td>
+<td>429.6</td>
+<td><strong>564.5</strong></td>
+<td>7.53x</td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>low</td>
+<td>83.9</td>
+<td>166.6</td>
+<td>326.2</td>
+<td>486.9</td>
+<td><strong>640.5</strong></td>
+<td><strong>7.63x</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>none</td>
+<td><strong>81.4</strong></td>
+<td>11.8~[9.2]</td>
+<td>8.8~[7.7]</td>
+<td>5.3</td>
+<td>3.5</td>
+<td>0.04x</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>none</td>
+<td>80.0</td>
+<td><strong>157.4</strong></td>
+<td><strong>304.8</strong></td>
+<td><strong>445.1</strong></td>
+<td>543.0~[494.2]</td>
+<td>6.18x to 6.79x</td>
+</tr>
+<tr>
+<td>tbb, queue per thread per priority</td>
+<td>normal</td>
+<td>64.0</td>
+<td>114.9</td>
+<td>172.4</td>
+<td>192.1</td>
+<td>221.3</td>
+<td>3.46x</td>
+</tr>
+<tr>
+<td>tbb, queue per priority, masked</td>
+<td>normal</td>
+<td>48.9</td>
+<td>97.2</td>
+<td>189.1</td>
+<td>279.9</td>
+<td>360.2</td>
+<td>7.37x</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>none</td>
+<td>33.6</td>
+<td>66.8</td>
+<td>130.2</td>
+<td>192.2</td>
+<td>252.6</td>
+<td>7.52x</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64 †</td>
+<td>none</td>
+<td>34.8</td>
+<td>66.5</td>
+<td>114.2</td>
+<td>137.9</td>
+<td>145.1</td>
+<td>4.17x</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_local|bm_tbb_q_scaling_local|bm_tbb_task_scaling_local)/.*weight:0/' \
+    --cols threads --metrics items_per_second,thread_cv --rounds 3
+
+# the Work Contracts row, which is their own driver rather than this suite. -compare_wc builds it
+./build/bin/wc_ref 300 "1,2,4,6,8"      # read the subtree=64 maximum contention table
+</code></pre></div>
+<p>Because macOS exposes no <code>/sys</code> topology, <code>detect_cores</code> falls back to logical CPUs and runs
+unpinned, matching this suite.</p>
+<p><strong>joblet scales nearly linearly</strong>: 7.53x at <code>normal</code>, 7.60x at <code>realtime</code>, and 7.63x at <code>low</code> over
+eight threads, with <code>thread_cv</code> at or below 0.012 in the most even round and no flagged cells. Four
+of twenty oneTBB queue cells carry a flag (one on per-thread, three on shared), showing higher
+sensitivity to background OS activity.</p>
+<p><strong>joblet leads Work Contracts by 2.16x at one thread and 3.89x at eight threads.</strong> Their per-thread
+throughput drops from 34.8M to 18.1M ops/s across the sweep. Applying their measured 1.40x padding
+correction would reduce joblet's lead at eight threads to about 2.78x without changing the slope:
+they still scale 4.17x versus joblet's 7.53x.</p>
+<p><strong><code>realtime</code> and <code>normal</code> stay within 1.6%</strong> (75.5M versus 75.0M at one thread, 573.5M versus
+564.5M at eight). <strong><code>low</code> leads both by 11.1% to 13.5% at every thread count</strong> (83.9M and 640.5M);
+see <a href="../priorities/#m1-max-under-load">One priority at a time, under load</a>.</p>
+<p><strong>A queue per thread leads joblet at <code>normal</code> by 1.07x at one thread, and reads 0.88x to 0.96x of
+joblet at eight threads.</strong> joblet at <code>low</code> leads the queue at four, six, and eight threads (326.2M
+versus 304.8M, 486.9M versus 445.1M, and 640.5M versus 543.0~[494.2]M). Because no work migrates,
+this compares a thread-local FIFO against a mask descent. The queue's scale factor has varied from
+6.02x to 7.48x across sessions. <strong>Adding priorities drops it to 2.55x behind joblet</strong> (3.46x
+scale) because it scans each empty priority queue. <strong>Adding the mask restores linear scale</strong>
+(7.37x), though it still trails joblet by 34.8% to 36.2%. The plain arm's slowdown comes entirely
+from linear scans, not from priority order.</p>
+<p><strong>The shared queue collapses</strong> from 81.4M at one thread to 3.5M at eight (a 23x drop) because all
+eight threads contend on its two endpoint cache lines. A standalone build of Work Contracts' own
+TBB loop reads 80.2M and 3.37M on this machine; see
+<a href="../calibration/#m1-max-onetbb-calibration">the oneTBB calibration</a>. Their published 16-core figures
+drop from 38.7M to 2.6M with the same collapse.</p>
+<p><strong>TBB's task scheduler scales 7.52x versus Work Contracts' 4.17x</strong> on the same eight cores,
+showing that Work Contracts flattens from <code>signal_set</code> spread rather than core limits. TBB tasks
+still trail joblet by 55% at one and eight threads and have no priorities.</p>
+<h3 id="zen-steady-state">Zen+: steady state<a class="headerlink" href="#zen-steady-state" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>Columns 1 through 16 match physical cores; 24 and 32 add SMT threads.</strong></p>
+<table>
+<thead>
+<tr>
+<th>threads</th>
+<th>priority</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>32</th>
+<th>scale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>realtime</td>
+<td><strong>65.3</strong></td>
+<td>130.7</td>
+<td><strong>260.2</strong></td>
+<td><strong>522.1</strong></td>
+<td><strong>1032.1</strong></td>
+<td><strong>1211.6</strong></td>
+<td><strong>1399.3~[1251.4]</strong></td>
+<td>21.4x</td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>normal</td>
+<td>63.0</td>
+<td><strong>130.8</strong></td>
+<td>252.4</td>
+<td>504.0</td>
+<td>994.3</td>
+<td>1167.6</td>
+<td>1344.9~[1257.5]</td>
+<td>21.3x</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>none</td>
+<td>41.5</td>
+<td>11.8</td>
+<td>10.7</td>
+<td>4.07</td>
+<td>2.41</td>
+<td>2.60~[2.37]</td>
+<td>0.099~[0.012]</td>
+<td>0.002x</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>none</td>
+<td>41.1</td>
+<td>81.9~[71.2]</td>
+<td>163.0~[139.9]</td>
+<td>318.9</td>
+<td>586.3</td>
+<td>757.1~[714.3]</td>
+<td>891.9~[753.4]</td>
+<td><strong>21.7x</strong></td>
+</tr>
+<tr>
+<td>tbb, queue per thread per priority</td>
+<td>normal</td>
+<td>38.7~[33.0]</td>
+<td>71.7</td>
+<td>106.3</td>
+<td>163.5</td>
+<td>212.3</td>
+<td>163.6~[122.3]</td>
+<td>17.8~[15.9]</td>
+<td>0.46x</td>
+</tr>
+<tr>
+<td>tbb, queue masked</td>
+<td>normal</td>
+<td>26.4</td>
+<td>52.7</td>
+<td>104.7</td>
+<td>205.3</td>
+<td>390.7~[353.8]</td>
+<td>463.9~[418.3]</td>
+<td>538.2~[510.5]</td>
+<td>20.4x</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>none</td>
+<td>16.4</td>
+<td>32.8</td>
+<td>65.4</td>
+<td>130.8</td>
+<td>255.7</td>
+<td>283.1</td>
+<td>313.3</td>
+<td>19.1x</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64 †</td>
+<td>none</td>
+<td>24.0</td>
+<td>46.6</td>
+<td>86.1</td>
+<td>85.1</td>
+<td>106.9</td>
+<td>118.5</td>
+<td>118.5</td>
+<td>4.94x</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_local|bm_tbb_q_scaling_local|bm_tbb_task_scaling_local)/.*threads:(1|2|4|8|16|24|32)/weight:0/' --cols threads --metrics items_per_second,thread_cv --rounds 3
+</code></pre></div>
+<div class="highlight"><pre><span></span><code># the Work Contracts row, which is their own driver rather than this suite. -compare_wc builds it
+./build/bin/wc_ref 300 1,2,4,8,16,24,32
+</code></pre></div>
+<p><strong>Both joblet rows lead every column.</strong> From four threads up, <code>realtime</code> leads <code>normal</code> by 3.1% to
+4.0%, matching <a href="../priorities/#zen-under-load">One priority at a time, under load</a>.</p>
+<p><strong>The scale column does not separate the fast arms.</strong> joblet, the per-thread queue, and <code>masked</code>
+all scale within 6% of 21.7x, so absolute throughput separates them. At 16 physical cores, 1032.1M
+is 15.8x of one thread; the first eight SMT threads add 17% and the last eight add 15%. A 16ns
+operation nearly saturates each core at 16 threads, leaving little headroom for SMT siblings.</p>
+<p><strong>joblet leads the per-thread queue by 1.57x at 32 threads</strong> (1399.3M versus 891.9M) and by 1.57x
+to 1.76x across all columns. That queue has no priorities, no shared home for work, and no bound,
+yet joblet exceeds it while enforcing four strict priority levels across the whole tree.</p>
+<p><strong>The queue per priority drops 9x between 24 and 32 threads</strong> (163.6M to 17.8M) because four
+priorities across 32 queues require 128 checks. <strong><code>masked</code> avoids that collapse</strong>: 538.2M at 32
+threads (30.2x ahead), yet it still trails joblet by 59.6% at one thread and 61.5% at 32 because
+its per-queue counter is a shared atomic word.</p>
+<p><strong>The shared queue collapses at 32 threads</strong> to 0.099M~[0.012M], more than 14,000x behind joblet.
+Even at one thread, joblet leads it (65.3M versus 41.5M).</p>
+<p><strong>Work Contracts dips at eight threads</strong>: 86.1M at four, 85.1M at eight, and 106.9M at 16. Eight
+threads span two four-core CCXs on one die, which is the likely point where nodes first cross an
+Infinity Fabric hop. <strong>Their last three columns vary across runs</strong> and stay roughly flat from 16
+threads up.</p>
+<h3 id="both-machines-steady-state">Both machines: steady state<a class="headerlink" href="#both-machines-steady-state" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>joblet scales nearly linearly on both machines</strong>: <a href="#m1-max-steady-state">7.53x over 8 threads</a>
+  and <a href="#zen-steady-state">21.4x over 32</a>. <strong>It outscales Work Contracts on both</strong>:
+  <a href="#m1-max-steady-state">4.17x</a> and <a href="#zen-steady-state">4.94x</a>.</li>
+<li><strong>The per-thread queue matches joblet on the M1 Max and trails on Zen+</strong>:
+  <a href="#m1-max-steady-state">0.88x to 0.96x at 8 threads</a> versus
+  <a href="#zen-steady-state">1.57x behind at 32</a>.</li>
+<li><strong>A priority index is required for strict priority queues to scale on both machines</strong>: <code>masked</code>
+  scales <a href="#m1-max-steady-state">7.37x</a> and <a href="#zen-steady-state">20.4x</a>, whereas the unindexed queue
+  gives <a href="#m1-max-steady-state">3.46x</a> and <a href="#zen-steady-state">0.46x</a>.</li>
+<li><strong>The shared queue collapses from endpoint contention on both machines</strong>:
+  <a href="#m1-max-steady-state">81.4M to 3.5M</a> and <a href="#zen-steady-state">41.5M to 0.099M~[0.012M]</a>.</li>
+<li><strong>Priority order differs by machine</strong>: <code>low</code> is fastest on the M1 Max and <code>realtime</code> is fastest
+  on Zen+. See
+  <a href="../priorities/#one-priority-at-a-time-under-load">One priority at a time, under load</a>.</li>
+</ul>
+<h2 id="occupancy">Occupancy<a class="headerlink" href="#occupancy" title="Permanent link">&para;</a></h2>
+<p><strong>Result: a 16x larger population costs joblet at most 1.5% on the M1 Max and 1.5% on Zen+.</strong> A
+root mask is a bit summary, not a searchable list, so descent cost depends on tree depth rather
+than item count.</p>
+<p>This test runs the same loop at 64 joblets per thread (one full leaf) and 1024 per thread (16 full
+leaves, or 25% of a subtree -- the fill of Work Contracts' published chart, and 8192 total joblets
+at eight threads). Each add reuses the entry freed by the previous removal, so 64 joblets stay in
+one leaf. The test measures <code>normal</code> only at weight 0 (<code>best_ns_per_op</code>). <strong><code>--rounds 3</code> is
+required</strong> because the two rows differ by less than machine noise. The filter pins <code>priority:2</code> so
+other priority rows do not alter the interleave.</p>
+<p><strong>Both rows keep full leaf density</strong> (<a href="../../benchmark/#leaf-density">Leaf density</a>), so their
+agreement shows that release cost tracks density rather than footprint. Unlike Work Contracts'
+<code>chart</code> arm (which falls back to a linear scan when active signals drop below tree count; see
+<a href="../one_operation/#the-structure-on-its-own">one_operation.md</a>), joblet has no second regime.</p>
+<h3 id="m1-max-occupancy">M1 Max: occupancy<a class="headerlink" href="#m1-max-occupancy" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<table>
+<thead>
+<tr>
+<th>threads</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 a thread, drains its leaf</td>
+<td>19.37</td>
+<td>9.75</td>
+<td>6.57</td>
+<td>4.96</td>
+<td>3.98</td>
+<td>3.33</td>
+<td>2.88</td>
+<td>2.54</td>
+</tr>
+<tr>
+<td>64 a thread, 1.6% full</td>
+<td>13.48</td>
+<td>6.80</td>
+<td>4.58</td>
+<td>3.46</td>
+<td>2.78</td>
+<td>2.32</td>
+<td>2.01</td>
+<td>1.76</td>
+</tr>
+<tr>
+<td>1024 a thread, 25% full</td>
+<td>13.63</td>
+<td>6.90</td>
+<td>4.64</td>
+<td>3.50</td>
+<td>2.81</td>
+<td>2.35</td>
+<td>2.03</td>
+<td>1.78</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_scaling_local/.*weight:0/.*priority:2/' --cols threads \
+    --metrics best_ns_per_op,thread_cv --rounds 3
+</code></pre></div>
+<p><strong>Every point stays within 1.5%, and both rows scale 7.66x</strong>, with <code>thread_cv</code> below 0.010 in the
+most even round. The 1024 row is 1.1% to 1.5% slower at every point.</p>
+<p><strong>One joblet per thread is the only row that empties a leaf</strong>, and it costs +44% at one thread
+(19.37ns versus 13.48ns for 64). It scales 7.63x over eight threads versus 7.66x for 64, with
+<code>thread_cv</code> below 0.006 in the most even round.</p>
+<h3 id="zen-occupancy">Zen+: occupancy<a class="headerlink" href="#zen-occupancy" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>This table includes one joblet per thread to measure the empty-leaf regime.
+<code>best_ns_per_op</code> / <code>thread_cv</code>:</p>
+<table>
+<thead>
+<tr>
+<th>threads</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 a thread</td>
+<td>24.42 / 0</td>
+<td>12.22 / 0.0003~[0.0089]</td>
+<td>6.11 / 0.0002~[0.0047]</td>
+<td>3.05 / 0.0028~[0.0472]</td>
+<td>1.52 / 0.0279~[0.0794]</td>
+<td>1.17 / 0.0901~[0.1221]</td>
+<td>0.9600 / 0.0168~[0.0417]</td>
+</tr>
+<tr>
+<td>64 a thread</td>
+<td>15.84 / 0</td>
+<td>7.77 / 0.0027~[0.0190]</td>
+<td>3.92 / 0.0010~[0.0165]</td>
+<td>1.96~[2.06] / 0.0030~[0.0981]</td>
+<td>0.9978 / 0.0479~[0.0764]</td>
+<td>0.8547 / 0.1791~[0.1925]</td>
+<td>0.7402 / 0.0306~[0.0391]</td>
+</tr>
+<tr>
+<td>1024 a thread</td>
+<td>15.60 / 0</td>
+<td>7.78 / 0.0001~[0.0186]</td>
+<td>3.90 / 0.0027~[0.0033]</td>
+<td>1.96 / 0.0067~[0.1000]</td>
+<td>0.9900 / 0.0477~[0.0525]</td>
+<td>0.8548 / 0.1882~[0.2003]</td>
+<td>0.7470~[0.8258] / 0.0298~[0.0481]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_scaling_local/threads:(1|2|4|8|16|24|32)/weight:0/.*priority:2/' --cols threads --metrics best_ns_per_op,thread_cv --rounds 3
+</code></pre></div>
+<p><strong>A 16x larger population costs at most 0.9% at any thread count.</strong> The 1024 row stays within 1.5%
+of the 64 row at every point, inside Zen+
+<a href="../../benchmark_zen_plus/#what-this-machine-does-to-a-number">reproducibility between commands</a>
+with no consistent order.</p>
+<p><strong>One joblet per thread empties its leaf on every removal and costs +54% at one thread</strong> (24.42ns
+versus 15.84ns, a +8.58ns delta). <a href="../one_operation/#zen-caller-pays">The empty pair</a> measures a
+similar +7.03ns step. Deferred leaf clear keeps this cost bounded: because the emptied leaf matches the
+context's add cache and no lower priority holds work, the clear is skipped and the next add sees
+the subtree bit already set.</p>
+<p><strong>The empty-leaf population scales cleanly.</strong> It drops from 24.42ns to 1.52ns over 16 threads
+(16.1x versus 15.9x for 64), with <code>thread_cv</code> at <code>0.0279~[0.0794]</code> at 16 threads, because threads
+no longer contend on one root mask word per operation. Columns 24 and 32 show the same SMT behavior
+as other rows, with the usual <code>thread_cv</code> peak at 24 threads
+(<a href="../../benchmark_zen_plus/#what-this-machine-does-to-a-number">the column that does that on each sweep</a>).</p>
+<h3 id="zen-empty-leaf">Zen+: empty leaf<a class="headerlink" href="#zen-empty-leaf" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>Result: at one joblet per thread, joblet stays within 2% of a queue per thread at 16 threads on
+Zen+, and leads by 1.77x at 64 joblets per thread.</strong> The M1 Max does not measure this row.
+The empty-leaf row in <a href="#occupancy">Occupancy</a> measures the cascade cost but cannot separate tree
+cost from population cost. <code>per_thread_queue_t</code> runs the same loop at both populations as the
+control: <strong>an empty FIFO has no index to clear</strong>, so its cost should stay flat across populations.
+<code>masked</code>, the only other indexed arm, already measures +16% in
+<a href="../one_operation/#zen-caller-pays">the pair rows</a>.</p>
+<p><code>items_per_second</code> / <code>best_ns_per_op</code>, weight 0, <code>normal</code>, one interleaved run:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>joblets 1</th>
+<th>joblets 64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet, threads 1</td>
+<td>40.9M / 24.44</td>
+<td>63.0M / 15.85</td>
+</tr>
+<tr>
+<td>joblet, threads 2</td>
+<td>83.6M / 11.94</td>
+<td>131.4M / 7.61</td>
+</tr>
+<tr>
+<td>joblet, threads 4</td>
+<td>163.5M / 6.11</td>
+<td>252.0M / 3.97</td>
+</tr>
+<tr>
+<td>joblet, threads 8</td>
+<td>335.1M / 2.98</td>
+<td>510.0M / 1.96</td>
+</tr>
+<tr>
+<td>joblet, threads 16</td>
+<td>649.0M / 1.54</td>
+<td><strong>999.1M / 0.9990</strong></td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, threads 1</td>
+<td>41.7M / 24.00</td>
+<td>41.8M / 23.89</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, threads 2</td>
+<td>83.0M / 12.03</td>
+<td>82.3M / 12.11</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, threads 4</td>
+<td>166.6M / 6.00</td>
+<td>164.5M / 6.08</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, threads 8</td>
+<td>335.7M / 2.98</td>
+<td>318.3M / 3.14</td>
+</tr>
+<tr>
+<td>tbb queue, per_thread, threads 16</td>
+<td><strong>657.6M / 1.52</strong></td>
+<td>563.4~[517.9]M / 1.77~[1.92]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_local/threads:(1|2|4|8|16)/weight:0/joblets:(1|64)/priority:2/|bm_tbb_q_scaling_local/queues:per_thread/threads:(1|2|4|8|16)/weight:0/joblets:(1|64)/)' \
+    --cols joblets --metrics items_per_second,best_ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>The control behaves as expected.</strong> The queue changes by at most 13% across populations and is
+slightly <em>faster</em> at one item at four of five thread counts because a single-item queue fits in L1.
+It scales 15.8x at one item and 13.5x at 64 items.</p>
+<p><strong>joblet stays within 2% of the control at one joblet per thread.</strong> At 64 joblets per thread,
+joblet leads at every thread count and reaches <strong>1.77x at 16 threads</strong> (0.9990ns versus 1.77ns). At
+one joblet per thread, it trails by 1.3% at 16 threads (649.0M versus 657.6M ops/s), 1.8% at one,
+and 0.2% at eight, and leads at two. Deferred leaf clear targets this workload and provides its
+largest gain here.</p>
+<p><strong>The two regimes remain distinct.</strong> At one thread, one joblet per thread still costs joblet +54%
+with no contention, showing the real instruction cost of an empty leaf even when deferred. At 16
+threads, however, joblet matches an unindexed queue within 2%, so the empty-leaf deficit vanishes
+at width. Consequently, the
+<a href="../task_graph/#a-task-graph-and-what-its-shape-costs">task graph's shape gap</a> does not come from
+this axis.</p>
+<h3 id="both-machines-occupancy">Both machines: occupancy<a class="headerlink" href="#both-machines-occupancy" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Population size adds almost no cost on both machines</strong>: <a href="#m1-max-occupancy">1.5%</a> and
+  <a href="#zen-occupancy">0.9%</a> for 16x more items at full leaf density.</li>
+<li><strong>Emptying a leaf on every removal costs <a href="#m1-max-occupancy">+44% at one thread on the M1 Max</a>
+  and <a href="#zen-occupancy">+54% on Zen+</a></strong>, while still scaling at the same rate as the packed row.</li>
+</ul>
+<h2 id="oversubscription">Oversubscription<a class="headerlink" href="#oversubscription" title="Permanent link">&para;</a></h2>
+<p><strong>Result: when all threads share one structure, joblet slows by 7.8x on the M1 Max and 7.29x on
+Zen+, versus 154x to 169x and 365x to 115981x for a queue per thread.</strong> Masks do not win the
+uncontended case; they keep contention bounded instead of collapsing. Deferred leaf clear costs
+most here, making a single-leaf resident set the slowest case.</p>
+<p><code>bm_scaling_aliased</code> fixes the thread count and reduces the number of structures down to one shared
+by all threads. It also sweeps resident items per thread because leaf occupancy controls how often
+threads collide in the tree. joblet labels the axis <code>subtrees</code> and the queue labels it <code>queues</code>.
+Work Contracts has no row because each thread holds a cursor into a flat tree vector rather than an
+assigned structure; its tree count comes from capacity rather than configuration.</p>
+<p><strong>Resident count determines collision rate in joblet, whereas queues ignore it.</strong> One leaf holds 64
+entries. With fewer than 64 items, a thread stays inside its starting leaf. With 64 or more, its
+bias advances into neighboring leaves owned by other threads. <strong>Deferred leaf clear reverses which
+size is slowest</strong>: a sub-leaf resident set empties its leaf on nearly every removal, deferring a
+clear so another thread on the same subtree reads a stale bit, descends into an empty leaf, and
+falls back to a root scan. Set <code>k_defer_cached_leaf_clear</code> to disable deferral when subtrees are
+intentionally shared. See
+<a href="../../details/free_entry_cache/#aliased-subtrees-and-working-set-co-residency">free_entry_cache.md</a>.</p>
+<p><strong>Both arms contend on shared cache lines, but joblet spreads threads across leaves.</strong> A
+<code>tbb::concurrent_queue</code> funnels every push and pop through two endpoint cache lines. A shared
+joblet subtree contains 64 leaves on separate cache lines, and each thread's bias starts it at a
+different leaf. <strong>This row measures those bias lanes</strong>: each thread starts allocation at its last
+freed entry instead of a shared head. Pinning allocation to leaf zero creates severe convoys that
+trigger spills while thousands of entries remain free.</p>
+<p><strong>Treat joblet's aliased rows as a range, not a smooth curve.</strong> At 68 joblets per thread on the M1
+Max, the sweep reached 21.4x and one structure beat two structures. Above the leaf boundary, cost
+is non-monotonic; see
+<a href="../../details/free_entry_cache/#aliased-subtrees-and-working-set-co-residency">free_entry_cache.md</a>.</p>
+<h3 id="m1-max-oversubscription">M1 Max: oversubscription<a class="headerlink" href="#m1-max-oversubscription" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<table>
+<thead>
+<tr>
+<th>structures</th>
+<th>8</th>
+<th>4</th>
+<th>2</th>
+<th>1</th>
+<th>8 to 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet, <code>resident</code> 48, ns/op</td>
+<td>1.77</td>
+<td><strong>8.34~[12.09]</strong></td>
+<td><strong>12.29</strong></td>
+<td><strong>15.70</strong></td>
+<td>8.9x</td>
+</tr>
+<tr>
+<td>joblet, <code>resident</code> 64, ns/op</td>
+<td>1.76</td>
+<td><strong>3.67~[7.60]</strong></td>
+<td><strong>12.27</strong></td>
+<td><strong>13.70</strong></td>
+<td>7.8x</td>
+</tr>
+<tr>
+<td>joblet, <code>resident</code> 256, ns/op</td>
+<td>1.78</td>
+<td><strong>2.79~[3.59]</strong></td>
+<td><strong>7.57~[9.50]</strong></td>
+<td><strong>6.93~[7.76]</strong></td>
+<td><strong>3.9x to 4.4x</strong></td>
+</tr>
+<tr>
+<td>tbb, queue per thread, <code>resident</code> 48</td>
+<td><strong>1.74~[1.84]</strong></td>
+<td>20.90~[22.06]</td>
+<td>56.70~[80.89]</td>
+<td>283.0</td>
+<td>154x to 163x</td>
+</tr>
+<tr>
+<td>tbb, queue per thread, <code>resident</code> 64</td>
+<td><strong>1.68~[1.78]</strong></td>
+<td>20.32~[22.82]</td>
+<td>51.22~[59.84]</td>
+<td>284.1</td>
+<td>160x to 169x</td>
+</tr>
+<tr>
+<td>tbb, queue per thread, <code>resident</code> 256</td>
+<td><strong>1.71~[1.81]</strong></td>
+<td>21.01~[23.44]</td>
+<td>57.61~[63.66]</td>
+<td>282.4</td>
+<td>156x to 165x</td>
+</tr>
+<tr>
+<td>work contracts</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_aliased|bm_tbb_q_scaling_aliased)/' --cols subtrees,queues --rounds 3
+</code></pre></div>
+<p><strong>A queue per thread starts level with joblet or up to 5% faster, then ends 18.0x to 41x slower at
+one structure</strong> (20.7x at 64 items, 36x to 41x at 256, 18.0x at 48). The queue slows 154x to 169x
+regardless of resident count (within 0.6% at one queue and 5% at eight), while joblet slows 3.9x to
+8.9x depending on resident count.</p>
+<p><strong><code>resident</code> 48 is the slowest joblet row (8.9x), followed by 64 (7.8x)</strong>, matching the expected
+cost of deferred leaf clear. At <code>resident</code> 256, one structure (<code>6.93~[7.76]</code>) is faster than two
+(<code>7.57~[9.50]</code>).</p>
+<p><strong>Treat the middle two columns as order-of-magnitude readings.</strong> Eight threads sharing two or four
+structures vary widely across runs: at <code>resident</code> 64, five rounds ranged from 32.5M to 55.3M ops/s
+at four structures and 8.3M to 11.2M at two, and two sessions on the same day differed by 23% and
+51%. By contrast, 8 and 1 structures agreed within 0.5% and 2%.</p>
+<p><strong>The one-structure column also validates cross-benchmark consistency.</strong> At <code>resident</code> 64, the
+queue matches the shared queue at eight threads in <a href="#m1-max-steady-state">How it scales</a> within
+0.6% (284.1ns versus 285.7ns). Work Contracts' standalone TBB adapter reads 296.6ns at 128x the
+population, within 7.2%.</p>
+<h3 id="zen-oversubscription">Zen+: oversubscription<a class="headerlink" href="#zen-oversubscription" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>All 32 threads run over a decreasing number of structures, from 1 thread per structure to 32 on
+one (<code>best_ns_per_op</code>, weight 0):</p>
+<table>
+<thead>
+<tr>
+<th>structures for 32 threads</th>
+<th>32</th>
+<th>16</th>
+<th>8</th>
+<th>1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>threads per structure</td>
+<td>1</td>
+<td>2</td>
+<td>4</td>
+<td>32</td>
+</tr>
+<tr>
+<td>joblet, 48 a thread</td>
+<td><strong>0.7401</strong></td>
+<td><strong>1.36</strong></td>
+<td><strong>4.13</strong></td>
+<td><strong>6.75</strong></td>
+</tr>
+<tr>
+<td>joblet, 64 a thread</td>
+<td><strong>0.7391</strong></td>
+<td><strong>1.25</strong></td>
+<td><strong>4.36</strong></td>
+<td><strong>5.39</strong></td>
+</tr>
+<tr>
+<td>joblet, 256 a thread</td>
+<td><strong>0.7462</strong></td>
+<td><strong>0.9600~[1.03]</strong></td>
+<td><strong>2.28</strong></td>
+<td>n/a, it spills</td>
+</tr>
+<tr>
+<td>tbb queue per thread, 48 a thread</td>
+<td>1.10</td>
+<td>2.02~[2.35]</td>
+<td>42.34~[54.79]</td>
+<td>401.8~[113505]</td>
+</tr>
+<tr>
+<td>tbb queue per thread, 64 a thread</td>
+<td>1.08</td>
+<td>2.08~[2.40]</td>
+<td>41.93~[54.63]</td>
+<td>397.9~[125260]</td>
+</tr>
+<tr>
+<td>tbb queue per thread, 256 a thread</td>
+<td>1.04</td>
+<td>2.29~[2.79]</td>
+<td>41.21~[49.17]</td>
+<td>398.2~[11731]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_aliased|bm_tbb_q_scaling_aliased)/' --cols subtrees,queues --rounds 3
+</code></pre></div>
+<p><strong>joblet leads every column of every row.</strong> At 64 items per thread, it leads by 46% at 1 thread per
+structure, 66% to 92% at 2 threads, <strong>9.6x to 12.5x</strong> at 4 threads, and <strong>73.8x to 23239x</strong> at 32
+threads on one structure. <strong>At one structure, all three queue rows enter Zen+'s collapsed state</strong>
+(11731ns to 125260ns, matching <a href="#zen-steady-state">the shared queue's 32 thread cell</a>), so the exact
+ratio is not quotable. The 256-item row omits one structure because 8192 items overflow one subtree
+and trigger the spill path.</p>
+<p><strong>48 items per thread is the slowest joblet row at one structure</strong> (9.12x versus 7.29x at 64) and
+at two threads per subtree. At four threads per subtree, 64 is slowest: 5.58x at 48, 5.90x at 64,
+and 3.06x at 256.</p>
+<p><strong>Two threads per subtree is functional but not free.</strong> At 64 items per thread, 2 threads per
+subtree cost 69%, 4 cost 5.90x, and 32 cost 7.29x. At 48 items, those columns cost 84%, 5.58x, and
+9.12x; at 256 items, they cost 29% and 3.06x. Round-robin placement lets a wide pool share a small
+tree safely, at this cost.</p>
+<h3 id="both-machines-oversubscription">Both machines: oversubscription<a class="headerlink" href="#both-machines-oversubscription" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>joblet degrades by single digits, whereas a queue per thread degrades by orders of magnitude</strong>:
+  <a href="#m1-max-oversubscription">7.8x versus 154x to 169x on the M1 Max</a> and
+  <a href="#zen-oversubscription">7.29x versus 365x to 115981x on Zen+</a>.</li>
+<li><strong>A sub-leaf resident set is the slowest joblet case on both machines</strong>
+  (<a href="#m1-max-oversubscription">8.9x at 48 versus 7.8x at 64</a> and
+  <a href="#zen-oversubscription">9.12x versus 7.29x</a>), because deferred leaf clear amplifies single-leaf
+  aliasing regardless of cache-line size or thread count.</li>
+<li><strong>256 items per thread is the mildest case on both machines</strong>:
+  <a href="#m1-max-oversubscription">3.9x to 4.4x</a> and
+  <a href="#zen-oversubscription">3.06x at four threads per subtree</a>.</li>
+</ul>
+<h2 id="one-producer-n-consumers">One producer, N consumers<a class="headerlink" href="#one-producer-n-consumers" title="Permanent link">&para;</a></h2>
+<p><strong>Result: joblet is the only arm that holds steady when N consumers drain one producer's batch</strong>:
+it slows by 1.4x over 7 consumers on the M1 Max and 4.18x from peak to 31 consumers on Zen+, whereas queues lose an
+order of magnitude or more, as does Work Contracts on the M1 Max. Bulk steal produces this flat
+curve.</p>
+<p>One producer fills a batch outside the timer, then all consumers drain it together inside the
+timer. See <a href="../topology/#n-producers-one-consumer">N producers, one consumer</a> for the reverse
+asymmetry (NP:1C). Values are in millions of operations per second.</p>
+<p><strong>The TBB task arm uses two rows</strong> because <code>batch</code> appears in the label; compare the larger batch
+against the other arms. Its producer spawns tasks from an enqueued worker task so tasks do not
+strand on the producer's arena deque.</p>
+<p><strong>Bulk steal breaks the consumer convoy.</strong> A thief that loses a reservation steals up to 32 joblets
+from the victim's leaf in one read-modify-write, returns one to its caller, and seats the rest in
+its own subtree. See
+<a href="../../details/bulk_steal/">bulk_steal.md</a>
+and <a href="../../graveyard/bulk_steal_tuning_variants/">the graveyard</a>.</p>
+<p><strong>Every miss in this row comes from the end-of-batch tail.</strong> <code>miss_pct</code> is the fraction of empty
+<code>try_remove</code> calls. Each consumer receives <code>2048 / N</code> items and runs 64 confirm-empty checks at the
+end, giving <code>64 / (64 + 2048 / N) = N / (N + 32)</code>. <strong>Convoy retries do not add misses</strong> because a
+thief retries inside <code>try_remove</code> instead of returning null. Tail share therefore depends only on
+consumer count: 17.9% at 7, 33% at 16, and 49% at 31. Above ~16 consumers, the tail dominates; the
+<a href="#one-producer-that-adds-while-the-consumers-drain">streamed row</a> removes this fixed-batch limit.</p>
+<h3 id="m1-max-seeded-handoff">M1 Max: seeded handoff<a class="headerlink" href="#m1-max-seeded-handoff" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>62.3</td>
+<td><strong>56.6</strong></td>
+<td><strong>50.9</strong></td>
+<td><strong>47.5</strong></td>
+<td><strong>45.9</strong></td>
+<td><strong>46.6</strong></td>
+<td><strong>44.6</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>97.8</strong></td>
+<td>15.6~[14.4]</td>
+<td>12.3~[11.6]</td>
+<td>8.4~[8.0]</td>
+<td>5.8~[5.3]</td>
+<td>5.0</td>
+<td>3.9~[3.3]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>94.8</td>
+<td>15.0~[13.5]</td>
+<td>11.5~[10.8]</td>
+<td>7.4~[6.9]</td>
+<td>5.2</td>
+<td>4.9~[4.0]</td>
+<td>4.0~[3.3]</td>
+</tr>
+<tr>
+<td>tbb, tasks, batch 2048</td>
+<td>18.4</td>
+<td>13.8~[13.0]</td>
+<td>10.7</td>
+<td>10.7~[9.8]</td>
+<td>9.5</td>
+<td>9.1</td>
+<td>9.0</td>
+</tr>
+<tr>
+<td>tbb, tasks, batch 131072</td>
+<td>17.8</td>
+<td>15.0</td>
+<td>14.0~[13.2]</td>
+<td>13.4</td>
+<td>12.9</td>
+<td>12.8</td>
+<td>13.1</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>64.6</td>
+<td>13.0</td>
+<td>8.7</td>
+<td>6.2</td>
+<td>4.9</td>
+<td>4.3</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>47.8</td>
+<td>12.4~[11.2]</td>
+<td>11.4</td>
+<td>7.5</td>
+<td>5.5</td>
+<td>5.4</td>
+<td>4.8</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>42.2</td>
+<td>10.8</td>
+<td>8.7</td>
+<td>7.5</td>
+<td>6.4~[6.0]</td>
+<td>4.9</td>
+<td>4.3</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>4.4</td>
+<td>3.4</td>
+<td>3.0</td>
+<td>2.6~[2.4]</td>
+<td>2.3</td>
+<td>2.1</td>
+<td>1.8</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_steal|bm_tbb_q_scaling_steal|bm_wc_scaling_steal|bm_tbb_task_scaling_steal)/' \
+    --cols consumers --metrics items_per_second,thread_cv --rounds 3
+</code></pre></div>
+<p>Absolute numbers vary by about 15% across sessions; compare ratios.</p>
+<p><strong>joblet drops from 62.3M to 44.6M over seven consumers (1.4x)</strong>, whereas Work Contracts loses 9.8x
+to 20.8x, the shared queue 25.1x, and the per-thread queue 23.7x. joblet leads every column from
+two consumers up, reaching 4.14x at three and 11.15x at seven over the best queue.</p>
+<p><strong>The queue rows isolate the bottleneck.</strong> Both shared and per-thread queues collapse identically
+(3.9M versus 4.0M at seven consumers) because every consumer's own queue is empty and every pop
+contends on the producer's two cache lines.</p>
+<p><strong>TBB tasks also avoid collapse</strong> (17.8M to 13.1M, 1.36x) yet trail joblet by 3.40x at seven
+consumers. Thieves serialize on the locked victim task pool (49.8ns per task at one consumer, 116ns
+at seven -- 2.3x). Raising batch size from 2048 to 131072 adds 46% at seven consumers (13.1M versus
+9.0M) by amortizing worker wakeups. Replacing the shared completion counter with per-slot counters
+changed seven consumers by only 2%.</p>
+<p><strong>The <code>chart</code> arm stays flat only because it starts slow</strong>: 4.4M at one consumer versus 64.6M for
+<code>subtree:64</code> (15x slower), then 2.44x across the sweep, ending 24.8x behind joblet because
+consumers scan mostly empty trees across 262,144 slots.</p>
+<p><strong>joblet distributes work more evenly than other arms</strong>: <code>thread_cv</code> stays under 0.064 versus 0.29
+(Work Contracts), 0.44 (per-thread queue), 0.30 (shared queue), and 0.21 (TBB tasks) in the most
+even round.</p>
+<p><strong>At one consumer, joblet is within 4% of Work Contracts <code>subtree:64</code></strong> (62.3M versus 64.6M). For
+local steady-state drains, see <a href="#m1-max-steady-state">the steady state table</a>.</p>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_scaling_steal/' --cols consumers --metrics miss_pct,thread_cv --rounds 3
+</code></pre></div>
+<p><strong><code>miss_pct</code> reads 3.03, 5.88, 8.57, 11.11, 13.51, 15.79, and 17.95 percent</strong>, matching
+<code>N / (N + 32)</code> to every digit across all seven points.</p>
+<h3 id="zen-seeded-handoff">Zen+: seeded handoff<a class="headerlink" href="#zen-seeded-handoff" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>64.6</td>
+<td><strong>71.5</strong></td>
+<td><strong>37.4</strong></td>
+<td><strong>27.5</strong></td>
+<td><strong>21.6</strong></td>
+<td><strong>20.0</strong></td>
+<td><strong>17.1~[12.6]</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>97.2</strong></td>
+<td>24.7</td>
+<td>9.79~[8.55]</td>
+<td>8.25</td>
+<td>9.65</td>
+<td>8.01</td>
+<td>7.64~[0.029]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>78.8</td>
+<td>24.8</td>
+<td>10.5</td>
+<td>9.22~[8.64]</td>
+<td>9.34</td>
+<td>8.16</td>
+<td>7.56~[0.004]</td>
+</tr>
+<tr>
+<td>tbb, tasks, batch 2048</td>
+<td>8.74~[4.08]</td>
+<td>1.95~[1.71]</td>
+<td>1.60</td>
+<td>1.37</td>
+<td>1.27~[1.18]</td>
+<td>0.807</td>
+<td>0.718~[0.628]</td>
+</tr>
+<tr>
+<td>tbb, tasks, batch 131072</td>
+<td>4.58~[2.99]</td>
+<td>2.57~[1.99]</td>
+<td>1.73~[1.62]</td>
+<td>1.52~[1.38]</td>
+<td>1.29~[1.10]</td>
+<td>0.998~[0.779]</td>
+<td>0.813~[0.639]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64</td>
+<td>32.9</td>
+<td>22.4</td>
+<td>10.5</td>
+<td>7.92</td>
+<td>9.51~[9.02]</td>
+<td>6.89</td>
+<td>4.37~[2.02]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 512</td>
+<td>27.4</td>
+<td>27.2</td>
+<td>13.7~[11.6]</td>
+<td>11.0</td>
+<td>12.7</td>
+<td>8.82</td>
+<td>7.35~[2.91]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 2048</td>
+<td>22.1</td>
+<td>22.8</td>
+<td>10.2~[8.80]</td>
+<td>7.64~[7.24]</td>
+<td>8.02</td>
+<td>7.69</td>
+<td>7.05~[1.52]</td>
+</tr>
+<tr>
+<td>work contracts, chart</td>
+<td>4.41</td>
+<td>4.10</td>
+<td>3.41~[3.24]</td>
+<td>3.01~[2.83]</td>
+<td>3.03~[1.80]</td>
+<td>1.85~[1.69]</td>
+<td>1.61~[0.449]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_steal|bm_tbb_q_scaling_steal|bm_wc_scaling_steal|bm_tbb_task_scaling_steal)/.*consumers:(1|2|4|8|16|24|31)/' --cols consumers --metrics items_per_second,thread_cv --rounds 3
+</code></pre></div>
+<p><strong>joblet leads every column from two consumers to 31, by up to 2.73x.</strong> Throughput rises 11% from
+one consumer to two as bulk steal spreads work from the producer's subtree, then drops at higher
+consumer counts.</p>
+<p><strong>At 31 consumers, both queues enter Zen+'s collapsed state.</strong> joblet reads <code>17.1~[12.6]</code>M, while
+both queues read <code>7.64~[0.029]</code>M and <code>7.56~[0.004]</code>M (matching their
+<a href="#zen-steady-state">32 thread scaling cell</a> and <a href="#zen-oversubscription">one structure column</a>).
+The two deeper Work Contracts sizes read <code>7.35~[2.91]</code>M and <code>7.05~[1.52]</code>M.</p>
+<p><strong>Every arm loses throughput at high consumer counts.</strong> From peak to 31 consumers, joblet loses
+4.18x, the shared queue 12.7x (3352x in the collapsed round), Work Contracts default 3.73x,
+deepest 3.23x, and <code>chart</code> 2.74x (from a much lower baseline).</p>
+<p><strong><code>thread_cv</code> grows large at high consumer counts.</strong> joblet reaches 0.44 at 24 consumers, while
+Work Contracts reaches 1.01 at 31 (1.08 on <code>chart</code>), meaning some consumers do far less work than
+others.</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>measured <code>miss_pct</code></td>
+<td>3.03</td>
+<td>5.88</td>
+<td>11.11</td>
+<td>20.00</td>
+<td>33.33</td>
+<td>42.86</td>
+<td>49.21</td>
+</tr>
+<tr>
+<td><code>thread_cv</code></td>
+<td>0</td>
+<td>0.0079~[0.0133]</td>
+<td>0.0817</td>
+<td>0.0822~[0.1016]</td>
+<td>0.0772~[0.0867]</td>
+<td>0.4230</td>
+<td>0.1847~[0.2973]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_scaling_steal/.*consumers:(1|2|4|8|16|24|31)/' --cols consumers --metrics miss_pct,thread_cv --rounds 3
+</code></pre></div>
+<p><strong><code>N / (N + 32)</code> matches every digit at all seven points</strong>, including 24 and 31 consumers on 32
+hardware threads (<code>31 / 63</code>). Neither contention nor bulk steal introduces extra misses.</p>
+<p>Because <code>miss_pct</code> is descriptive, <code>--rounds</code> reports the minimum. <strong>The <code>thread_cv</code> row comes from
+a separate command</strong> and differs from the throughput pass by 3.7% at 24 consumers and 9% to 13% at
+4, 16, and 31 consumers; treat either as a magnitude.</p>
+<h3 id="both-machines-seeded-handoff">Both machines: seeded handoff<a class="headerlink" href="#both-machines-seeded-handoff" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>joblet holds up best on both machines</strong>: it leads every column from two consumers up
+  (<a href="#m1-max-seeded-handoff">M1 Max</a>, <a href="#zen-seeded-handoff">Zen+</a>), losing 1.4x over 7 consumers and
+  4.18x over 31, versus order-of-magnitude drops for queues and Work Contracts.</li>
+<li><strong>The tail formula <code>N / (N + 32)</code> holds to every digit on both machines</strong>, including 31 consumers
+  on <a href="#zen-seeded-handoff">Zen+</a>. Contention adds zero misses on either machine.</li>
+<li><strong>TBB tasks diverge across machines.</strong> On the M1 Max they stay flat
+  (<a href="#m1-max-seeded-handoff">17.8M to 13.1M</a>); on Zen+ they are the slowest arm
+  (<a href="#zen-seeded-handoff">8.74M to 0.718M</a>) with most cells flagged.</li>
+<li><strong>Bulk steal leaves <code>thread_cv</code> coarser on both machines</strong>: it improves throughput without
+  improving balance.</li>
+</ul>
+<h2 id="one-producer-that-adds-while-the-consumers-drain">One producer that adds while the consumers drain<a class="headerlink" href="#one-producer-that-adds-while-the-consumers-drain" title="Permanent link">&para;</a></h2>
+<p><strong>Result: when the producer cannot keep up, joblet's fast consumers empty the tree faster than one
+thread fills it, and fast empty scans become a contention cost.</strong> At weight 0, joblet leads every
+column on the M1 Max, and leads only 1 and 2 consumers on Zen+. When payload keeps the producer
+ahead, all arms converge within a few percent and joblet leads.</p>
+<p>Producer and consumers run concurrently under the shared 2048-item flow-control cap; see
+<a href="../../benchmark/#the-streamed-producer-rows">benchmark.md</a> for how <code>stall_pct</code>, <code>miss_pct</code>, and the
+weight sweep separate producer-starved and loaded regimes. The oneTBB task arm reports no <code>miss_pct</code>
+because oneTBB manages its own workers.</p>
+<p><strong>Because producer and consumers use different threads on one subtree, deferred leaf clear never
+repairs its own stale bits here.</strong> Consumers descend into empty leaves left by other threads and
+fall back to root scans. Weight 4096 acts as the control where all arms must converge.</p>
+<h3 id="m1-max-streamed-handoff">M1 Max: streamed handoff<a class="headerlink" href="#m1-max-streamed-handoff" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p><strong>Weight 0, where no producer can keep up.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td><strong>42.7</strong></td>
+<td><strong>40.0</strong></td>
+<td><strong>32.0~[30.4]</strong></td>
+<td><strong>29.0</strong></td>
+<td><strong>24.6</strong></td>
+<td><strong>23.2</strong></td>
+<td><strong>21.6</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>10.5~[9.5]</td>
+<td>9.2~[8.1]</td>
+<td>6.4</td>
+<td>4.2</td>
+<td>3.9</td>
+<td>3.5</td>
+<td>3.3</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>10.3</td>
+<td>9.1~[8.1]</td>
+<td>7.6~[7.0]</td>
+<td>4.1</td>
+<td>3.8</td>
+<td>3.5</td>
+<td>3.2</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>6.3</td>
+<td>4.9~[4.4]</td>
+<td>3.5</td>
+<td>3.4~[3.2]</td>
+<td>3.1</td>
+<td>3.0</td>
+<td>2.9</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>37.0~[32.9]</td>
+<td>12.1</td>
+<td>8.7~[7.9]</td>
+<td>6.1~[5.1]</td>
+<td>4.7~[4.5]</td>
+<td>3.9</td>
+<td>3.1~[2.9]</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>24.5~[22.6]</td>
+<td>10.7~[10.0]</td>
+<td>7.5~[6.3]</td>
+<td>3.9~[3.7]</td>
+<td>4.0</td>
+<td>3.9</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>12.1~[10.7]</td>
+<td>6.3~[5.9]</td>
+<td>5.0~[4.3]</td>
+<td>3.0</td>
+<td>2.9</td>
+<td>2.5</td>
+<td>2.3</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>4.5</td>
+<td>5.3</td>
+<td>5.3</td>
+<td>4.8~[4.2]</td>
+<td>3.9</td>
+<td>3.6</td>
+<td>2.8</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*weight:0/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>joblet leads every column from one to seven consumers.</strong> At one consumer, it reads 42.7M versus
+Work Contracts' 37.0M. From two consumers up, <code>stall_pct</code> is 0.05% and <code>miss_pct</code> climbs to ~20%
+(up to 32% in some rounds) because joblet's fast consumers empty the tree. Work Contracts
+<code>subtree:64</code> stays 82% stalled with 3.7% misses at seven consumers because its slower consumers let
+the producer stay ahead (3.1M~[2.9M] versus joblet's 21.6M).</p>
+<p><strong>Deferred leaf clear costs this row about 13% from three consumers up</strong>, and more at two, when
+consumers poll a nearly empty tree; disable <code>k_defer_cached_leaf_clear</code> for that pattern.</p>
+<p><strong>Polling hurts producer add cost.</strong> joblet runs 42.7M ops/s with one consumer (23.4ns/item) and
+21.6M with seven (46.3ns/item). Because the producer does the same adds, the 2x slowdown comes from
+seven thieves scanning root masks against the producer. <strong>Fast misses amplify contention when work
+is scarce</strong>, which is why callers must retry briefly and park rather than spin.</p>
+<p><strong>Weight 256, where some producers run out during the sweep.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td><strong>1.96</strong></td>
+<td><strong>3.75</strong></td>
+<td><strong>5.50</strong></td>
+<td><strong>7.21</strong></td>
+<td><strong>8.86</strong></td>
+<td><strong>10.5</strong></td>
+<td><strong>12.0</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>1.91</td>
+<td>3.34</td>
+<td>4.66</td>
+<td>4.92</td>
+<td>4.15</td>
+<td>3.84</td>
+<td>3.65</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>1.91</td>
+<td>3.30</td>
+<td>4.66</td>
+<td>5.02</td>
+<td>4.15</td>
+<td>3.85</td>
+<td>3.67</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>1.69</td>
+<td>2.69</td>
+<td>3.18~[3.00]</td>
+<td>3.29~[3.09]</td>
+<td>2.80</td>
+<td>2.75~[2.61]</td>
+<td>2.71</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>1.89</td>
+<td>3.25~[3.06]</td>
+<td>4.49</td>
+<td>5.47~[5.17]</td>
+<td>6.60~[6.16]</td>
+<td>7.11</td>
+<td>6.51~[6.07]</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>1.91</td>
+<td>3.29</td>
+<td>4.52~[4.30]</td>
+<td>4.95</td>
+<td>5.43</td>
+<td>4.32</td>
+<td>3.06</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>1.88</td>
+<td>3.21</td>
+<td>4.03</td>
+<td>4.48~[4.26]</td>
+<td>3.57</td>
+<td>3.01</td>
+<td>2.69</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>1.37</td>
+<td>2.44~[2.32]</td>
+<td>3.56~[3.31]</td>
+<td>4.32</td>
+<td>5.16~[4.90]</td>
+<td>5.71</td>
+<td>5.46</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*weight:256/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>joblet leads every column without peaking</strong>, reaching 12.0M at seven consumers (84% ahead of the
+next arm). <code>stall_pct</code> stays at 47% to 62% from three consumers and <code>miss_pct</code> at 4.9% to 23%, so
+the producer stays ahead. <strong>Work Contracts <code>subtree:64</code> nearly holds</strong> (7.11M at
+six, <code>6.51~[6.07]</code>M at seven, ~64% stalled), while deeper Work Contracts sizes and both queues peak
+at three or four consumers. Use <code>stall_pct</code> to tell whether a producer keeps up.</p>
+<p><strong>Weight 1024, where each producer keeps up.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td><strong>0.483</strong></td>
+<td><strong>0.938</strong></td>
+<td><strong>1.390</strong></td>
+<td><strong>1.839</strong></td>
+<td><strong>2.282</strong></td>
+<td><strong>2.712</strong></td>
+<td><strong>3.147</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>0.479</td>
+<td>0.917</td>
+<td>1.334</td>
+<td>1.761</td>
+<td>2.171</td>
+<td>2.579</td>
+<td>2.955</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>0.482</td>
+<td>0.913</td>
+<td>1.334</td>
+<td>1.765</td>
+<td>2.160</td>
+<td>2.567</td>
+<td>2.956</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>0.452</td>
+<td>0.822</td>
+<td>1.203</td>
+<td>1.581</td>
+<td>1.943</td>
+<td>2.292</td>
+<td>2.628</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>0.478</td>
+<td>0.908</td>
+<td>1.328</td>
+<td>1.728</td>
+<td>2.136</td>
+<td>2.520</td>
+<td>2.927</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>0.479</td>
+<td>0.910</td>
+<td>1.309</td>
+<td>1.679</td>
+<td>2.076</td>
+<td>2.439</td>
+<td>2.828</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>0.478</td>
+<td>0.895</td>
+<td>1.294</td>
+<td>1.656</td>
+<td>2.027</td>
+<td>2.382</td>
+<td>2.753</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>0.435</td>
+<td>0.831</td>
+<td>1.217</td>
+<td>1.603</td>
+<td>1.967</td>
+<td>2.318</td>
+<td>2.677</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*weight:1024/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p>Every arm stays producer-fed (<code>stall_pct</code> 41% to 72% from two consumers) and scales about 6x over
+seven consumers. joblet leads every column, ahead by 6.5% over the shared queue and 7.5% over Work
+Contracts' best size at seven consumers.</p>
+<p><strong>Weight 4096, the control.</strong> Thousands of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td><strong>120.6</strong></td>
+<td><strong>234.8</strong></td>
+<td><strong>348.4</strong></td>
+<td><strong>461.3</strong></td>
+<td><strong>574.0</strong></td>
+<td><strong>682.0</strong></td>
+<td><strong>789.1</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>120.3</td>
+<td>233.7</td>
+<td>344.6</td>
+<td>457.6</td>
+<td>567.6</td>
+<td>676.5</td>
+<td>783.0</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>120.1</td>
+<td>233.2</td>
+<td>344.6</td>
+<td>457.2</td>
+<td>567.3</td>
+<td>674.9</td>
+<td>781.9</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>117.0</td>
+<td>223.3</td>
+<td>332.6</td>
+<td>442.3</td>
+<td>549.5</td>
+<td>652.0</td>
+<td>759.5</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>119.8</td>
+<td>232.6</td>
+<td>343.7</td>
+<td>456.4</td>
+<td>565.7</td>
+<td>673.5</td>
+<td>779.4</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>120.2</td>
+<td>233.0</td>
+<td>343.1</td>
+<td>453.7</td>
+<td>561.8</td>
+<td>665.2</td>
+<td>772.3</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>120.2</td>
+<td>231.7</td>
+<td>342.4</td>
+<td>450.4</td>
+<td>555.6</td>
+<td>662.3</td>
+<td>769.0</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>116.9</td>
+<td>227.9</td>
+<td>336.1</td>
+<td>446.5</td>
+<td>553.4</td>
+<td>658.3</td>
+<td>763.1</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*weight:4096/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>All arms fall between 759.5k and 789.1k ops/s at seven consumers</strong> (a 3.9% spread) and scale 6.2x
+to 6.5x. joblet and the shared queue tie at 1 and 2 consumers. <code>thread_cv</code> stays under 0.010 at
+weight 1024 and under 0.007 at weight 4096 for all arms, and under 0.105 for joblet at weight 0
+versus 0.22 for Work Contracts' worst size in the most even round.</p>
+<h3 id="zen-streamed-handoff">Zen+: streamed handoff<a class="headerlink" href="#zen-streamed-handoff" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p><strong>Zen+ sweeps up to 31 consumers behind one producer (versus 7 on the M1 Max)</strong>, so starvation is
+four times stronger at the wide end.</p>
+<p><strong>Weight 0, where no producer can keep up.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td><strong>48.4</strong></td>
+<td><strong>42.8</strong></td>
+<td>6.40~[5.96]</td>
+<td>4.03~[3.79]</td>
+<td>1.75</td>
+<td>1.54~[1.46]</td>
+<td>1.27~[1.16]</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>9.91~[8.42]</td>
+<td>6.55</td>
+<td>2.48</td>
+<td>1.71~[1.52]</td>
+<td>1.56~[1.28]</td>
+<td>1.54~[1.17]</td>
+<td>1.19~[0.012]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>9.61~[8.02]</td>
+<td>6.80</td>
+<td>2.58~[2.45]</td>
+<td>1.71~[1.55]</td>
+<td>1.48~[1.33]</td>
+<td>1.56</td>
+<td>1.26~[0.013]</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>1.02~[0.761]</td>
+<td>1.36~[0.632]</td>
+<td>0.836~[0.665]</td>
+<td>0.732~[0.625]</td>
+<td>0.755~[0.699]</td>
+<td>0.322~[0.279]</td>
+<td>0.303~[0.262]</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>33.2</td>
+<td>20.0</td>
+<td><strong>9.30~[7.91]</strong></td>
+<td><strong>6.77~[5.91]</strong></td>
+<td>4.76</td>
+<td>4.56</td>
+<td><strong>4.13~[2.07]</strong></td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>20.9</td>
+<td>19.4~[16.7]</td>
+<td>6.03</td>
+<td>2.82</td>
+<td>2.19</td>
+<td>2.36</td>
+<td>2.50~[1.29]</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>13.4</td>
+<td>15.2</td>
+<td>4.82~[4.25]</td>
+<td>2.48</td>
+<td>2.19</td>
+<td>1.77</td>
+<td>1.80~[1.36]</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>4.32</td>
+<td>6.57</td>
+<td>6.32~[5.63]</td>
+<td>5.84~[5.16]</td>
+<td><strong>7.72~[7.10]</strong></td>
+<td><strong>6.30</strong></td>
+<td>3.73~[1.86]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*consumers:(1|2|4|8|16|24|31)/weight:0/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>joblet leads the two narrow columns</strong>: 48.4M versus 33.2M at one consumer, and 42.8M versus 20.0M
+(2.14x) at two.</p>
+<p><strong>Above two consumers, fast empty drains cost joblet the lead.</strong> Work Contracts <code>subtree:64</code> has
+7.03ns <code>set</code> and 6.35ns <code>select_hit</code> versus joblet's 8.84ns and 9.81ns. On joblet, <code>stall_pct</code>
+drops to 0.05% from two consumers and <code>miss_pct</code> jumps from 91% at four consumers to 99.8% at 31,
+meaning the tree stays nearly empty. Work Contracts <code>subtree:64</code> stays 32% stalled with 3.7% and
+6.0% misses at four and eight consumers. Because misses dominate here, this row benefits most from
+a fast miss path (<a href="../priorities/#zen-at-rest">the priority walk shortened</a>).</p>
+<p><strong>Polling slows the producer by 38x.</strong> joblet runs 48.4M ops/s with one consumer (20.7ns/item) and
+1.27M with 31 (787ns/item), reflecting the cost of producer adds against 31 threads scanning root
+masks.</p>
+<p><strong>Both oneTBB queues collapse at 31 consumers</strong>, dropping to <strong>0.012M and 0.013M</strong> (more than 100x
+below 24 consumers) with rising <code>stall_pct</code>, matching their collapse in
+<a href="#zen-steady-state">their scaling row</a> and <a href="#zen-oversubscription">their one structure column</a>.</p>
+<p><strong>Weight 256, where the producer runs out during the sweep.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>1.21</td>
+<td>2.40</td>
+<td><strong>4.27</strong></td>
+<td><strong>7.37</strong></td>
+<td>2.13</td>
+<td>1.70</td>
+<td>1.34~[1.24]</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>1.27</strong></td>
+<td><strong>2.49</strong></td>
+<td>3.94~[3.46]</td>
+<td>1.79~[1.66]</td>
+<td>1.63~[1.36]</td>
+<td>1.65</td>
+<td>1.68~[0.010]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>1.26</td>
+<td>2.44</td>
+<td>3.88~[3.46]</td>
+<td>1.81</td>
+<td>1.44~[1.36]</td>
+<td>1.57~[1.36]</td>
+<td>0.999~[0.028]</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>1.10~[0.655]</td>
+<td>1.52~[0.737]</td>
+<td>0.940~[0.736]</td>
+<td>0.921</td>
+<td>0.851~[0.742]</td>
+<td>0.552~[0.332]</td>
+<td>0.295~[0.273]</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>1.21</td>
+<td>2.42</td>
+<td>3.79~[3.40]</td>
+<td>5.40</td>
+<td><strong>7.41</strong></td>
+<td><strong>7.14</strong></td>
+<td><strong>6.43~[3.36]</strong></td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>1.18</td>
+<td>2.33</td>
+<td>3.52</td>
+<td>5.04</td>
+<td>2.42</td>
+<td>2.42</td>
+<td>2.42~[2.25]</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>1.16</td>
+<td>2.27</td>
+<td>3.50~[3.11]</td>
+<td>3.31</td>
+<td>2.64~[2.50]</td>
+<td>1.88</td>
+<td>1.88~[1.75]</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>0.973</td>
+<td>1.95</td>
+<td>2.96</td>
+<td>4.82~[4.58]</td>
+<td>6.72~[5.97]</td>
+<td>6.52</td>
+<td>6.13~[2.52]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*consumers:(1|2|4|8|16|24|31)/weight:256/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>joblet leads at four and eight consumers</strong> (4.27M versus 3.79M and <strong>7.37M versus 5.40M</strong>), then
+drops 82% by 31 consumers. <code>stall_pct</code> falls from 46.8% to 38.3%, 21.6%, and 0.05% across 2, 4, 8,
+and 16 consumers while <code>miss_pct</code> rises from 55.9% at four to 99.8% at 31, marking where one
+producer runs out of capacity.</p>
+<p><strong>Work Contracts <code>subtree:64</code> peaks one column later</strong> at 7.41M (16 consumers, 9.2% <code>stall_pct</code>
+versus joblet's 0.05%), so the two curves cross where each producer saturates.</p>
+<p><strong>Weight 1024, where each producer keeps up to eight consumers.</strong> Millions of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>0.308</td>
+<td>0.614</td>
+<td><strong>1.19</strong></td>
+<td><strong>2.29</strong></td>
+<td><strong>4.43</strong></td>
+<td><strong>6.14</strong></td>
+<td>1.81~[1.62]</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>0.312</strong></td>
+<td><strong>0.621</strong></td>
+<td>1.17</td>
+<td>2.14</td>
+<td>1.42~[1.32]</td>
+<td>1.45~[1.37]</td>
+<td>1.59~[0.027]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>0.311</td>
+<td>0.618</td>
+<td>1.17</td>
+<td>2.14</td>
+<td>1.40~[1.29]</td>
+<td>1.52~[1.38]</td>
+<td>1.50~[0.012]</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>0.301~[0.259]</td>
+<td>0.527~[0.484]</td>
+<td>0.983</td>
+<td>0.850~[0.766]</td>
+<td>0.815~[0.771]</td>
+<td>0.645~[0.485]</td>
+<td>0.437~[0.305]</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>0.308</td>
+<td>0.613</td>
+<td>1.17</td>
+<td>2.16</td>
+<td>3.98</td>
+<td>5.20</td>
+<td><strong>5.65~[2.46]</strong></td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>0.306</td>
+<td>0.608</td>
+<td>1.14</td>
+<td>2.08</td>
+<td>3.71</td>
+<td>3.15</td>
+<td>2.88~[2.61]</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>0.305</td>
+<td>0.605</td>
+<td>1.13</td>
+<td>2.04</td>
+<td>3.01</td>
+<td>2.13</td>
+<td>2.00</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>0.290</td>
+<td>0.580</td>
+<td>1.10</td>
+<td>2.04</td>
+<td>3.78~[3.51]</td>
+<td>4.78</td>
+<td>5.30~[2.30]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*consumers:(1|2|4|8|16|24|31)/weight:1024/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>Every arm except TBB tasks stays within 10% up to eight consumers</strong> (<code>stall_pct</code> 38% to 56%).
+joblet leads by 1.7% at four consumers, 6.0% at eight, 11.3% at 16, and 18.1% at 24. <strong>At 31
+consumers, joblet's producer saturates</strong> (<code>stall_pct</code> drops from 50.7% at 8, 16.6% at 16, and
+13.6% at 24 to 0.63% at 31) and throughput falls, while Work Contracts <code>subtree:64</code> still stalls
+17% and reaches 5.65M.</p>
+<p><strong>Weight 4096, the control.</strong> Thousands of ops per second:</p>
+<table>
+<thead>
+<tr>
+<th>consumers</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>77.4</td>
+<td>154.7</td>
+<td><strong>307.4</strong></td>
+<td><strong>608.7</strong></td>
+<td><strong>1206.4</strong></td>
+<td><strong>1772.9</strong></td>
+<td><strong>2235.3~[1367.3]</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>77.7</strong></td>
+<td><strong>155.0</strong></td>
+<td>306.2</td>
+<td>602.2</td>
+<td>1174.6</td>
+<td>1700.1</td>
+<td>1949.0~[11.4]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>77.6</td>
+<td>154.9</td>
+<td>304.4</td>
+<td>600.7</td>
+<td>1176.5</td>
+<td>1718.4</td>
+<td>1972.7~[11.0]</td>
+</tr>
+<tr>
+<td>tbb, tasks</td>
+<td>77.0</td>
+<td>148.7</td>
+<td>291.5</td>
+<td>582.7</td>
+<td>851.4~[770.9]</td>
+<td>737.2~[671.4]</td>
+<td>710.5~[495.0]</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>77.4</td>
+<td>154.7</td>
+<td>305.4</td>
+<td>602.4</td>
+<td>1191.1</td>
+<td>1743.0</td>
+<td>2193.1~[2063.1]</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>77.3</td>
+<td>154.3</td>
+<td>303.0</td>
+<td>595.1</td>
+<td>1174.5</td>
+<td>1709.4</td>
+<td>2129.0~[1981.3]</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>77.3</td>
+<td>154.1</td>
+<td>301.5</td>
+<td>590.7</td>
+<td>1162.9</td>
+<td>1690.4</td>
+<td>2104.4~[2003.6]</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>76.2</td>
+<td>152.4</td>
+<td>300.8</td>
+<td>594.0</td>
+<td>1174.4</td>
+<td>1700.2</td>
+<td>2147.5~[1993.5]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter '(bm_scaling_stream|bm_tbb_q_scaling_stream|bm_wc_scaling_stream|bm_tbb_task_scaling_stream)/.*consumers:(1|2|4|8|16|24|31)/weight:4096/' \
+    --cols consumers --metrics items_per_second,thread_cv,stall_pct,miss_pct --rounds 3
+</code></pre></div>
+<p><strong>Seven of eight arms agree within 5.5% up to 24 consumers.</strong> At 31, both queues hit their
+collapsed state while the other five stay within 7.7% and scale 26x to 28.9x (ideal 31x). joblet
+scales 28.9x and leads the last five columns. <strong>The oneTBB task arm degrades past 8 consumers</strong>
+(851.4k at 16, 737.2k at 24, 710.5k at 31) with <code>stall_pct</code> at 0.05%, bottlenecked by
+<code>task_arena::enqueue</code> (<a href="../../benchmark/#the-streamed-producer-rows">the contract</a>).</p>
+<p><strong><code>thread_cv</code> tracks the regime rather than the arm.</strong> At weight 4096, every arm except TBB tasks
+stays under 0.06 in its best round (joblet 0.005 at 8 consumers, 0.015 at 31). At weight 0, joblet
+reads 0.50 to 0.58 from 16 consumers and Work Contracts <code>subtree:2048</code> reaches 1.31; every arm
+loses balance once <code>miss_pct</code> exceeds 90%.</p>
+<h3 id="both-machines-streamed-handoff">Both machines: streamed handoff<a class="headerlink" href="#both-machines-streamed-handoff" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>At weight 0, fast empty drains decide the row on both machines.</strong> joblet
+  <a href="#m1-max-streamed-handoff">leads every column on the M1 Max</a>, whereas on Zen+ it
+  <a href="#zen-streamed-handoff">leads only 1 and 2 consumers</a> once <code>miss_pct</code> exceeds 91%. Producer add
+  cost grows with thief count on both: <a href="#m1-max-streamed-handoff">2.0x over 7 consumers</a> and
+  <a href="#zen-streamed-handoff">38x over 31</a>.</li>
+<li><strong>At weight 256, throughput peaks where the producer saturates</strong>:
+  <a href="#m1-max-streamed-handoff">above 7 consumers on the M1 Max</a> and
+  <a href="#zen-streamed-handoff">at 8 on Zen+</a> (Work Contracts <code>subtree:64</code> peaks at 16).</li>
+<li><strong>At weight 4096, all arms converge on both machines</strong> except TBB tasks on Zen+, which
+  <a href="#zen-streamed-handoff">degrades past 16 consumers</a>. joblet leads the wide columns on both.</li>
+<li><strong>Even weight 1024 saturates one producer at 31 consumers on Zen+</strong>, tightening the single-producer
+  limit there.</li>
+</ul>
+<h2 id="bursts-and-what-a-structure-costs-on-the-way-down">Bursts, and what a structure costs on the way down<a class="headerlink" href="#bursts-and-what-a-structure-costs-on-the-way-down" title="Permanent link">&para;</a></h2>
+<p><strong>Result: draining a burst to empty exposes Work Contracts' empty-scan floor</strong>: their <code>chart</code>
+configuration takes about 0.4ms for any burst size on both machines, versus 0.4us to 0.5us for
+joblet. At full width, joblet leads every cell on Zen+, while a queue per thread slightly leads
+joblet on the M1 Max.</p>
+<p>All earlier benchmarks re-add every removed item, so the structure never empties. Burst rows fill a
+burst, time the drain to empty, and repeat. Each arm keeps full machine capacity (<code>num_threads</code>
+subtrees) rather than sizing capacity to the burst, because Work Contracts allocates
+<code>ceil(capacity / signals_per_subtree)</code> trees and shrinking capacity would hide its scan floor.</p>
+<p><strong><code>drain_us</code> (total wall time per burst) is the primary metric</strong>, rather than per-item time, which
+inflates as burst size shrinks. Cells show <code>drain_us</code> / <code>best_ns_per_op</code> at weight 0 with one
+subtree or queue per thread.</p>
+<p><strong>Draining to empty ends in a miss, which joblet's root mask makes cheap.</strong> joblet checks four root
+mask words and stops, while Work Contracts walks every tree with no index
+(<a href="../one_operation/#the-structure-on-its-own">one_operation.md</a>). Even though Work Contracts pays
+that probe only once per drain, its <code>chart</code> floor still exceeds joblet's 64-retry confirm-empty
+budget by an order of magnitude.</p>
+<p><strong>Most of joblet's floor comes from the harness retry count.</strong> Because a null <code>try_remove</code> can mean
+a lost race rather than an empty tree, the drain runs <code>k_max_drain_attempts = 64</code> retries before
+stopping. Queues and <code>execute_next_contract</code> do not require retries, yet keep the same loop so arms
+differ only by structure. Treat joblet's floor as a conservative upper bound.</p>
+<p><strong>Unlike the steady-state table, Work Contracts runs in this harness here</strong> because per-thread
+counts stay balanced on bounded drains (<code>thread_cv</code> appears in each subsection).</p>
+<h3 id="m1-max-bursts">M1 Max: bursts<a class="headerlink" href="#m1-max-bursts" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<table>
+<thead>
+<tr>
+<th></th>
+<th>burst 8</th>
+<th>64</th>
+<th>512</th>
+<th>2048</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 thread</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>0.50us~[0.54] / 62.5ns~[67.6]</td>
+<td>1.04 / 16.3</td>
+<td>5.46 / 10.7</td>
+<td>20.3 / 9.9</td>
+</tr>
+<tr>
+<td>tbb, shared</td>
+<td><strong>0.125 / 15.6</strong></td>
+<td><strong>0.54 / 8.5</strong></td>
+<td><strong>4.21 / 8.2</strong></td>
+<td><strong>16.4 / 8.0</strong></td>
+</tr>
+<tr>
+<td>tbb, per thread</td>
+<td>0.13~[0.17] / 15.6~[20.8]</td>
+<td>0.58 / 9.1</td>
+<td>4.29 / 8.4</td>
+<td>16.6 / 8.1</td>
+</tr>
+<tr>
+<td>tbb, per priority</td>
+<td>0.42 / 52.0</td>
+<td>0.92 / 14.3</td>
+<td>5.25 / 10.3</td>
+<td>19.6 / 9.6</td>
+</tr>
+<tr>
+<td>tbb, per priority, masked</td>
+<td>0.71 / 88.5</td>
+<td>1.46 / 22.8</td>
+<td>7.29 / 14.2</td>
+<td>27.0 / 13.2</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>5.96 / 744.8</td>
+<td>6.71 / 104.8</td>
+<td>12.7 / 24.7</td>
+<td>33.2 / 16.2</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>1.62 / 203.1</td>
+<td>2.75 / 43.0</td>
+<td>11.5 / 22.4</td>
+<td>41.0 / 20.0</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>0.67~[0.75] / 83.4~[93.8]</td>
+<td>2.00 / 31.3</td>
+<td>12.3 / 24.1</td>
+<td>46.3 / 22.6</td>
+</tr>
+<tr>
+<td>wc, subtree 8192</td>
+<td>0.46 / 57.3</td>
+<td>2.08 / 32.6</td>
+<td>14.6 / 28.6</td>
+<td>53.9 / 26.3</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>423 / 52870</td>
+<td>422 / 6591</td>
+<td>430 / 839.8</td>
+<td>451 / 220.3</td>
+</tr>
+<tr>
+<td><strong>8 threads</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>1.67 / 26.1</td>
+<td>2.21 / 4.3</td>
+<td>7.67 / 1.9</td>
+<td>24.2 / 1.5</td>
+</tr>
+<tr>
+<td>tbb, shared</td>
+<td>11.6~[13.1] / 181.6~[204.4]</td>
+<td>19.8~[47.0] / 38.7~[91.8]</td>
+<td>176~[849] / 43.0~[207.2]</td>
+<td>4197 / 256.2</td>
+</tr>
+<tr>
+<td>tbb, per thread</td>
+<td><strong>1.54~[1.71] / 24.1~[26.7]</strong></td>
+<td><strong>1.92~[2.04] / 3.7~[4.0]</strong></td>
+<td><strong>5.96~[7.42] / 1.5~[1.8]</strong></td>
+<td><strong>21.0~[22.3] / 1.3~[1.4]</strong></td>
+</tr>
+<tr>
+<td>tbb, per priority</td>
+<td>3.33 / 52.1</td>
+<td>4.75 / 9.3</td>
+<td>16.7~[18.2] / 4.1~[4.5]</td>
+<td>58.6 / 3.6</td>
+</tr>
+<tr>
+<td>tbb, per priority, masked</td>
+<td>2.67~[2.83] / 41.7~[44.3]</td>
+<td>3.33~[3.62] / 6.5~[7.1]</td>
+<td>9.62 / 2.4</td>
+<td>32.0 / 2.0</td>
+</tr>
+<tr>
+<td>wc, subtree 64</td>
+<td>70.3 / 1098</td>
+<td>97.9~[182] / 191.2~[355.4]</td>
+<td>1287~[1363] / 314.2~[332.9]</td>
+<td>5723 / 349.3</td>
+</tr>
+<tr>
+<td>wc, subtree 512</td>
+<td>23.4~[26.7] / 365.2~[416.7]</td>
+<td>59.8~[82.8] / 116.9~[161.8]</td>
+<td>359~[400] / 87.6~[97.6]</td>
+<td>1650~[2036] / 100.7~[124.3]</td>
+</tr>
+<tr>
+<td>wc, subtree 2048</td>
+<td>11.6~[13.5] / 181.0~[211.6]</td>
+<td>36.4~[50.8] / 71.1~[99.3]</td>
+<td>537~[710] / 131.0~[173.3]</td>
+<td>2571~[2913] / 156.9~[177.8]</td>
+</tr>
+<tr>
+<td>wc, subtree 8192</td>
+<td>11.0~[12.2] / 172.5~[190.1]</td>
+<td>48.3~[107] / 94.3~[208.3]</td>
+<td>941~[1038] / 229.6~[253.3]</td>
+<td>2559~[3549] / 156.2~[216.6]</td>
+</tr>
+<tr>
+<td>wc, chart</td>
+<td>472 / 7372</td>
+<td>498~[601] / 971.8~[1174]</td>
+<td>1609~[1747] / 392.7~[426.5]</td>
+<td>5934 / 362.2</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'burst/.*threads:(1|8)/' --cols burst \
+    --metrics drain_us,best_ns_per_op --rounds 3 --markdown
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'burst/.*threads:8/' --cols burst --metrics thread_cv --rounds 1
+</code></pre></div>
+<p><strong>Fifteen of twenty multi-thread Work Contracts cells are flagged, versus one single-thread cell.</strong>
+At burst 64, <code>subtree:512</code> and <code>subtree:2048</code> varied by 283% and 197% across rounds. Only one of
+eight joblet cells carries a flag (<code>burst 8</code> at one thread).
+At eight threads, Work Contracts <code>thread_cv</code> runs 0.028 to 0.431 versus joblet's 0.001 to 0.011
+(larger sizes stay under 0.15; <code>subtree:64</code> and <code>chart</code> reach 0.40 to 0.43). <strong>The fastest Work
+Contracts size at eight threads changes across runs</strong> (1650us to 5934us at burst 2048), so treat
+their multi-thread rows as an order-of-magnitude gap (~100x behind joblet) rather than ranking
+their sizes.</p>
+<p><strong>At one thread, Work Contracts' burst-8 floor tracks tree count</strong>: 423us at 4096 trees, 5.96us at
+64, 1.62us at 8, 0.67~[0.75]us at 2, and 0.46us at 1 (64x more trees raises the floor 71x, reversing
+<code>bm_wc_select_hit</code> and <a href="../one_operation/#their-tree-size-under-load">their tree size under load</a>). <strong><code>chart</code> reads
+423, 422, 430, and 451us across bursts of 8, 64, 512, and 2048</strong>: 256x more work adds only 6.6% to
+wall time. Eight items cost 52.9us each on <code>chart</code> versus 62.5ns to 67.6ns on joblet.</p>
+<p><strong>At eight threads, Work Contracts drains do not scale</strong>: 16,384 items take 1.65ms to 5.93ms
+versus 33us to 54us at one thread, while joblet finishes in 24.2us.</p>
+<p><strong>Per-thread queues lead joblet here</strong>: <code>1.3~[1.4]</code>ns versus 1.5ns at eight threads and burst 2048,
+with a 7.8% lower floor (<code>1.54~[1.71]</code>us versus 1.67us), since checking eight empty queues takes
+only eight loads. <strong>Four priorities cost joblet nothing and cost a queue 2.4x</strong> (<code>per_priority</code>
+reads 3.6ns versus joblet's 1.5ns). <strong><code>masked</code> improves to 2.0ns</strong> (floor <code>2.67~[2.83]</code>us) but
+still trails joblet in every column because each emptied queue executes a shared read-modify-write
+to clear its bit, whereas joblet absorbs clears at the leaf and subtree levels.</p>
+<p>At 5.49ns per miss, joblet's 64 retries account for ~0.35us of its 0.50us single-thread floor.</p>
+<h3 id="zen-bursts">Zen+: bursts<a class="headerlink" href="#zen-bursts" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>At one thread, at each physical core, and at the top of the sweep:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>burst 8</th>
+<th>64</th>
+<th>512</th>
+<th>2048</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 thread</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>joblet</td>
+<td>0.4000 / 50.00</td>
+<td>0.9000~[1.00] / 14.06~[15.62]</td>
+<td>5.40 / 10.55</td>
+<td>20.40 / 9.96</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td><strong>0.2000 / 25.00</strong></td>
+<td><strong>0.7000 / 10.94</strong></td>
+<td><strong>4.80~[5.30] / 9.38~[10.35]</strong></td>
+<td><strong>19.10 / 9.33</strong></td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>0.4000 / 50.00</td>
+<td>0.9000 / 14.06</td>
+<td>5.20 / 10.16</td>
+<td>19.80 / 9.67</td>
+</tr>
+<tr>
+<td>tbb, queue per priority</td>
+<td>1.00 / 125.0</td>
+<td>1.80 / 28.12</td>
+<td>8.70 / 16.99</td>
+<td>32.10 / 15.67</td>
+</tr>
+<tr>
+<td>tbb, queue masked</td>
+<td>1.00 / 125.0</td>
+<td>1.90 / 29.69</td>
+<td>9.70 / 18.95</td>
+<td>36.30 / 17.72</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64</td>
+<td>6.70 / 837.5</td>
+<td>8.20 / 128.1</td>
+<td>20.00 / 39.06</td>
+<td>60.00 / 29.30</td>
+</tr>
+<tr>
+<td>work contracts, subtree 512</td>
+<td>4.20 / 525.0</td>
+<td>6.20 / 96.88</td>
+<td>22.10 / 43.16</td>
+<td>75.70 / 36.96</td>
+</tr>
+<tr>
+<td>work contracts, subtree 2048</td>
+<td>1.30~[1.40] / 162.5~[175.0]</td>
+<td>4.10 / 64.06</td>
+<td>24.00 / 46.88</td>
+<td>91.30 / 44.58</td>
+</tr>
+<tr>
+<td>work contracts, subtree 8192</td>
+<td>1.10~[1.20] / 137.5~[150.0]</td>
+<td>4.10 / 64.06</td>
+<td>29.80 / 58.20</td>
+<td>111.5 / 54.44</td>
+</tr>
+<tr>
+<td>work contracts, chart</td>
+<td>403.3 / 50412</td>
+<td>404.8 / 6325</td>
+<td>416.2 / 812.9</td>
+<td>457.8 / 223.5</td>
+</tr>
+<tr>
+<td><strong>16 threads</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>joblet</td>
+<td><strong>2.70~[2.90] / 21.09~[22.66]</strong></td>
+<td><strong>3.50~[3.70] / 3.42~[3.61]</strong></td>
+<td><strong>10.10~[11.50] / 1.23~[1.40]</strong></td>
+<td><strong>30.40~[36.40] / 0.9277~[1.11]</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>11.60~[12.40] / 90.62~[96.88]</td>
+<td>94.20 / 91.99</td>
+<td>782.5 / 95.52</td>
+<td>3259 / 99.46</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>4.40~[5.10] / 34.38~[39.84]</td>
+<td>5.50~[7.00] / 5.37~[6.84]</td>
+<td>12.30~[13.20] / 1.50~[1.61]</td>
+<td>156.4~[173.8] / 4.77~[5.30]</td>
+</tr>
+<tr>
+<td>tbb, queue per priority</td>
+<td>14.00~[17.30] / 109.4~[135.2]</td>
+<td>16.60~[23.40] / 16.21~[22.85]</td>
+<td>44.10~[69.30] / 5.38~[8.46]</td>
+<td>222.3~[251.7] / 6.78~[7.68]</td>
+</tr>
+<tr>
+<td>tbb, queue masked</td>
+<td>6.00~[6.40] / 46.88~[50.00]</td>
+<td>6.90~[7.50] / 6.74~[7.32]</td>
+<td>17.50~[20.50] / 2.14~[2.50]</td>
+<td>181.1 / 5.53</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64</td>
+<td>114.7~[185.9] / 896.1~[1452]</td>
+<td>196.1~[259.8] / 191.5~[253.7]</td>
+<td>912.5~[972.7] / 111.4~[118.7]</td>
+<td>3070~[3464] / 93.70~[105.7]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 512</td>
+<td>60.60~[87.90] / 473.4~[686.7]</td>
+<td>142.1~[173.1] / 138.8~[169.0]</td>
+<td>667.7~[724.7] / 81.51~[88.46]</td>
+<td>2873 / 87.66</td>
+</tr>
+<tr>
+<td>work contracts, subtree 2048</td>
+<td>25.80~[32.40] / 201.6~[253.1]</td>
+<td>131.2~[138.2] / 128.1~[135.0]</td>
+<td>758.9 / 92.64</td>
+<td>3072 / 93.73</td>
+</tr>
+<tr>
+<td>work contracts, subtree 8192</td>
+<td>17.30~[19.00] / 135.2~[148.4]</td>
+<td>128.9 / 125.9</td>
+<td>971.8 / 118.6</td>
+<td>3608 / 110.1</td>
+</tr>
+<tr>
+<td>work contracts, chart</td>
+<td>419.4~[797.2] / 3277~[6228]</td>
+<td>500.0~[879.2] / 488.3~[858.6]</td>
+<td>1178~[1650] / 143.7~[201.5]</td>
+<td>3653~[4103] / 111.5~[125.2]</td>
+</tr>
+<tr>
+<td><strong>32 threads</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>joblet</td>
+<td><strong>5.10 / 19.92</strong></td>
+<td><strong>8.90~[9.60] / 4.35~[4.69]</strong></td>
+<td><strong>19.20~[20.70] / 1.17~[1.26]</strong></td>
+<td><strong>50.90~[53.50] / 0.7767~[0.8163]</strong></td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>26.00~[43.10] / 101.6~[168.4]</td>
+<td>230.9~[424305] / 112.7~[207180]</td>
+<td>1992~[3800732] / 121.6~[231978]</td>
+<td>8339~[9152241] / 127.2~[139652]</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>10.10 / 39.45</td>
+<td>14.20~[15.90] / 6.93~[7.76]</td>
+<td>33.40~[58.00] / 2.04~[3.54]</td>
+<td>540.1~[598.0] / 8.24~[9.12]</td>
+</tr>
+<tr>
+<td>tbb, queue per priority</td>
+<td>47.70 / 186.3</td>
+<td>131.4~[142.1] / 64.16~[69.38]</td>
+<td>844.9~[928.9] / 51.57~[56.70]</td>
+<td>3088~[3374] / 47.12~[51.48]</td>
+</tr>
+<tr>
+<td>tbb, queue masked</td>
+<td>9.80~[11.20] / 38.28~[43.75]</td>
+<td>15.10~[17.90] / 7.37~[8.74]</td>
+<td>36.20~[39.40] / 2.21~[2.40]</td>
+<td>605.9~[647.6] / 9.25~[9.88]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64</td>
+<td>418.3 / 1634</td>
+<td>607.5~[761.1] / 296.6~[371.6]</td>
+<td>4195~[4446] / 256.0~[271.3]</td>
+<td>16038~[45527] / 244.7~[694.7]</td>
+</tr>
+<tr>
+<td>work contracts, subtree 512</td>
+<td>222.1 / 867.6</td>
+<td>418.5 / 204.3</td>
+<td>2296 / 140.1</td>
+<td>8733 / 133.3</td>
+</tr>
+<tr>
+<td>work contracts, subtree 2048</td>
+<td>71.80 / 280.5</td>
+<td>258.7~[279.3] / 126.3~[136.4]</td>
+<td>2018 / 123.2</td>
+<td>8178 / 124.8</td>
+</tr>
+<tr>
+<td>work contracts, subtree 8192</td>
+<td>41.30 / 161.3</td>
+<td>255.7 / 124.9</td>
+<td>1915 / 116.9</td>
+<td>7916 / 120.8</td>
+</tr>
+<tr>
+<td>work contracts, chart</td>
+<td>812.6 / 3174</td>
+<td>1013~[1098] / 494.8~[536.1]</td>
+<td>4575 / 279.2</td>
+<td>16167~[35859] / 246.7~[547.2]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'burst/.*threads:(1|16|32)/' --cols burst --metrics drain_us,best_ns_per_op --rounds 3 --markdown
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'burst/.*threads:32/' --cols burst --metrics thread_cv --rounds 1
+</code></pre></div>
+<p><strong>This is joblet's widest lead.</strong> At 32 threads and burst 2048, joblet leads the best oneTBB queue
+by <strong>10.6x</strong>, the best Work Contracts size by <strong>155x</strong>, and Work Contracts' <code>chart</code> setup by
+<strong>318x</strong> (50.90us versus 540.1us, 7916us, and 16167us). <strong>joblet leads all eight multi-thread
+cells.</strong> At one thread, it ties the per-thread queue on bursts 8 and 64, trails it by 2% to 4% on
+512 and 2048 (and the shared queue by 7% to 100%), and beats every Work Contracts size and both
+priority queue arms on all four bursts.</p>
+<p><strong>At one thread, <code>wc chart</code> is nearly flat</strong> (403.3us for 8 items versus 457.8us for 2048). At
+width, the shared queue collapses from endpoint contention (26us to 8339us, up to 9.15s in the
+collapsed state).</p>
+<p><strong>The per-thread queue degrades sharply at burst 2048</strong>: 2.04ns at burst 512 jumps to 8.24ns at
+2048 (a 4.0x slowdown versus joblet's 0.78ns). <strong><code>masked</code> degrades at the same point</strong> (2.21ns to
+9.25ns) because every queue empties at the end of each burst: here <code>masked</code> leads <code>per_priority</code> by
+5.09x and trails joblet by 11.9x (compared to 61% behind joblet and 30x ahead on
+<a href="#zen-steady-state">the scaling loop</a>).</p>
+<p><code>thread_cv</code> at 32 threads (load balance across workers):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>burst 8</th>
+<th>burst 64</th>
+<th>burst 512</th>
+<th>burst 2048</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joblet</td>
+<td>0.1056</td>
+<td>0.0845</td>
+<td>0.0371</td>
+<td>0.0125</td>
+</tr>
+<tr>
+<td>tbb, one shared queue</td>
+<td>0.1252</td>
+<td>0.4319</td>
+<td>0.1019</td>
+<td>0.0478</td>
+</tr>
+<tr>
+<td>tbb, queue per thread</td>
+<td>0.1469</td>
+<td>0.1212</td>
+<td>0.0551</td>
+<td>0.0720</td>
+</tr>
+<tr>
+<td>tbb, queue per priority</td>
+<td>0.0503</td>
+<td>0.0501</td>
+<td>0.0325</td>
+<td>0.0472</td>
+</tr>
+<tr>
+<td>tbb, queue masked</td>
+<td>0.1461</td>
+<td>0.0714</td>
+<td>0.0454</td>
+<td>0.1212</td>
+</tr>
+<tr>
+<td>work contracts, subtree 64</td>
+<td>0.2321</td>
+<td>0.1842</td>
+<td>0.2019</td>
+<td>0.1994</td>
+</tr>
+<tr>
+<td>work contracts, subtree 8192</td>
+<td>0.1501</td>
+<td>0.0710</td>
+<td>0.0105</td>
+<td>0.0148</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Small bursts are uneven on every arm</strong> because 8 items cannot divide evenly across 32 threads.
+Work Contracts <code>subtree:64</code> stays at or above 0.184 across all bursts (0.232 at burst 8) because
+each thread's start hint over 64 trees decides its share, whereas <code>subtree:8192</code> drops to 0.0148
+using one shared tree. <strong>Work Contracts' balance and throughput require opposite tree sizes</strong>,
+whereas joblet's bias lanes achieve 0.0125 on the same configuration that leads throughput.</p>
+<h3 id="both-machines-bursts">Both machines: bursts<a class="headerlink" href="#both-machines-bursts" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The <code>chart</code> floor is about 0.4ms on both machines</strong> (<a href="#m1-max-bursts">423us</a> and
+  <a href="#zen-bursts">403.3us</a> at one thread), and single-thread floors order by tree count on both.</li>
+<li><strong>At full width, the per-thread queue behaves differently on the two machines.</strong> On the M1 Max it
+  <a href="#m1-max-bursts">slightly leads joblet</a> (1.3ns versus 1.5ns at burst 2048); on Zen+ joblet
+  <a href="#zen-bursts">leads every multi-thread cell</a> and the queue degrades at burst 2048.</li>
+<li><strong>Four priorities add no cost to joblet on both machines</strong>, whereas <code>per_priority</code> pays
+  <a href="#m1-max-bursts">2.4x on the M1 Max</a> and more on Zen+, with <code>masked</code> recovering most of it.</li>
+<li><strong>At full width, Work Contracts trails joblet by two orders of magnitude on both machines</strong>, and
+  its tree sizes do not keep a consistent rank across runs.</li>
+</ul>
+<h2 id="when-every-thread-overflows-at-once">When every thread overflows at once<a class="headerlink" href="#when-every-thread-overflows-at-once" title="Permanent link">&para;</a></h2>
+<p><strong>Result: simultaneous overflow across all threads scales on both machines.</strong> On the M1 Max, 8 threads complete an overflow add every 2.88ns (against 17.92ns at 1 thread), or every 2.35ns when nothing can be displaced. On Zen+, aggregate throughput scales up to 24 threads at 4.69ns (evict) and 4.10ns (spill).</p>
+<p>The previous four rows run one thread on one subtree. Because overflow affects the whole tree, a real caller hits it across all threads at once. The two arms test both outcomes: evict lower-priority work, or spill directly when nothing can be displaced. The benchmark flushes each context before the fill so the timed loop does not spend cached entries. An eviction never leaves the caller's own subtree.</p>
+<p><strong>This row reports <code>ns_per_op</code> instead of <code>best_ns_per_op</code>.</strong> A minimum makes sense when every round does identical work and slow rounds reflect external noise. Here, eviction consumes displaced work, so threads converge on or scatter across subtrees differently in each round; a minimum would pick only the most scattered round. <strong>Read the trend, not individual cells.</strong></p>
+<h3 id="m1-max-contended-overflow">M1 Max: contended overflow<a class="headerlink" href="#m1-max-contended-overflow" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_m1_max.md -->
+
+<p>Aggregate ns per overflowing add, so lower is more work done by the whole team:</p>
+<table>
+<thead>
+<tr>
+<th>an overflowing add, aggregate ns</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bm_add_evict_contended</code>, displaces work of its own</td>
+<td>17.92</td>
+<td>9.61</td>
+<td>6.50</td>
+<td>5.10</td>
+<td>4.10</td>
+<td>3.62</td>
+<td>3.11</td>
+<td>2.88</td>
+</tr>
+<tr>
+<td><code>bm_add_evict_contended</code>, nothing of its own to displace</td>
+<td>13.70</td>
+<td>7.16</td>
+<td>4.85</td>
+<td>3.72</td>
+<td>3.02</td>
+<td>2.57</td>
+<td>2.29</td>
+<td>2.35</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_add_evict_contended/' --cols threads --metrics ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>Throughput scales to 5.8x to 6.2x the single-thread rate at 8 threads in both arms.</strong> Each thread evicts in its own subtree and spills onto its own lists, so threads write no shared lines: spill counts live in the subtrees (<a href="../../details/spill_list/#per-subtree-spill-counts-and-masks">spill_list.md</a>) and the borrow scan reads one tree-wide mask that a full tree never writes (<a href="../../details/free_mask_invariant/#free-subtree-mask">free_mask_invariant.md</a>).</p>
+<p><strong>The spill-only arm is 24% faster at 1 thread and 18% faster at 8 threads.</strong> It spills the new joblet directly, whereas eviction also reserves an entry and publishes into it before it spills the displaced joblet.</p>
+<h3 id="zen-contended-overflow">Zen+: contended overflow<a class="headerlink" href="#zen-contended-overflow" title="Permanent link">&para;</a></h3>
+<!-- machine: benchmark_zen_plus.md -->
+
+<p>Aggregate ns per overflowing add, so lower is more work done by the whole team:</p>
+<table>
+<thead>
+<tr>
+<th>an overflowing add, aggregate ns</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>24</th>
+<th>32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bm_add_evict_contended</code>, displaces work of its own</td>
+<td>50.06</td>
+<td>25.69</td>
+<td>12.85</td>
+<td>8.27~[9.10]</td>
+<td>5.72~[6.72]</td>
+<td>4.69</td>
+<td>5.65~[8.28]</td>
+</tr>
+<tr>
+<td><code>bm_add_evict_contended</code>, nothing of its own to displace</td>
+<td>38.57</td>
+<td>19.25</td>
+<td>9.69~[11.08]</td>
+<td>6.25~[6.88]</td>
+<td>4.72~[6.14]</td>
+<td>4.10~[5.63]</td>
+<td>5.26~[8.20]</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>bench/report.py --filter 'bm_add_evict_contended/threads:(1|2|4|8|16|24|32)/' --cols threads --metrics ns_per_op --rounds 3
+</code></pre></div>
+<p><strong>Aggregate throughput scales to 8.75x the single-thread rate at 16 threads and 8.86x at 32 threads in the evict arm.</strong> Up to 4 threads, each doubling halves aggregate time (50.06ns, 25.69ns, 12.85ns). Gains taper above 4 threads (6.05x at 8 threads), with the lowest aggregate time at 24 threads (4.69ns).</p>
+<p><strong>The spill-only arm is 23.0% faster at 1 thread</strong> (38.57ns against 50.06ns), 25.1% faster at 2 threads, and 24.6% faster at 4 threads. It spills the new joblet directly, whereas eviction also reserves an entry and publishes into it before it spills the displaced joblet.</p>
+<p><strong>From 8 threads up, the spill-only lead shrinks until both arms meet at 32 threads.</strong> Its best round leads by 24.4% at 8 threads, 17.5% at 16, 12.6% at 24, and 6.9% at 32, where both cells are flagged. <strong>Read the trend, not individual cells.</strong></p>
+<h3 id="both-machines-contended-overflow">Both machines: contended overflow<a class="headerlink" href="#both-machines-contended-overflow" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Aggregate overflow throughput scales with thread count on both machines.</strong> The M1 Max reaches <a href="#m1-max-contended-overflow">5.8x to 6.2x the single-thread rate at 8 threads</a> in both arms. Zen+ reaches <a href="#zen-contended-overflow">6.05x at 8, 8.75x at 16, and 8.86x at 32 threads</a> in the evict arm.</li>
+<li><strong>At low thread counts, spill-only leads evict by the same fraction on both machines</strong>: <a href="#m1-max-contended-overflow">24% at 1 thread on the M1 Max</a> and <a href="#zen-contended-overflow">23.0% on Zen+</a>. Eviction adds the same relative overhead on both. The M1 Max keeps that lead at 8 threads, while on Zen+ it narrows above 8 threads and disappears at 32.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Nicholas Frechette and Joblet contributors
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
