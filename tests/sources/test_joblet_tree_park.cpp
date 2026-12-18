@@ -173,6 +173,127 @@ namespace
 
 		std::atomic<uint32_t> m_num_waiters{ 0 };
 	};
+
+	// Two-class event count for foreground (masked) and background (unmasked) workers.
+	// Both classes share one generation so any wake aborts pre-waiters of both classes, while
+	// separate sleeper lists ensure a background add wakes a background worker.
+	class class_event_count_t
+	{
+	public:
+		explicit class_event_count_t(uint32_t num_workers)
+			: m_slots(num_workers)
+		{
+			m_foreground_sleepers.reserve(num_workers);
+			m_background_sleepers.reserve(num_workers);
+		}
+
+		// Call after add returns. Increments the shared generation so pre-waiters in either class
+		// abort their sleep, then wakes one eligible sleeper.
+		void notify_after_add(bool is_foreground_priority)
+		{
+			std::atomic_thread_fence(std::memory_order_seq_cst);
+
+			if (m_num_waiters.load(std::memory_order_relaxed) == 0)
+				return;
+
+			std::lock_guard<std::mutex> lock(m_mutex);
+
+			m_generation.store(m_generation.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+
+			if (is_foreground_priority && !m_foreground_sleepers.empty())
+				wake_one_locked(m_foreground_sleepers);
+			else
+				wake_one_locked(m_background_sleepers);
+		}
+
+		uint64_t prepare_wait()
+		{
+			m_num_waiters.fetch_add(1, std::memory_order_seq_cst);
+			const uint64_t seen_generation = m_generation.load(std::memory_order_relaxed);
+
+			std::atomic_thread_fence(std::memory_order_seq_cst);
+
+			return seen_generation;
+		}
+
+		void cancel_wait()
+		{
+			m_num_waiters.fetch_sub(1, std::memory_order_relaxed);
+		}
+
+		bool commit_wait(uint32_t worker_index, bool is_foreground, uint64_t seen_generation)
+		{
+			bool is_running = true;
+
+			{
+				std::unique_lock<std::mutex> lock(m_mutex);
+
+				if (!m_is_stopped && m_generation.load(std::memory_order_relaxed) == seen_generation)
+				{
+					slot_t& slot = m_slots[worker_index];
+					slot.is_woken = false;
+
+					if (is_foreground)
+						m_foreground_sleepers.push_back(worker_index);
+					else
+						m_background_sleepers.push_back(worker_index);
+
+					slot.condition.wait(lock, [&slot] { return slot.is_woken; });
+				}
+
+				is_running = !m_is_stopped;
+			}
+
+			m_num_waiters.fetch_sub(1, std::memory_order_relaxed);
+			return is_running;
+		}
+
+		bool every_worker_sleeps()
+		{
+			std::lock_guard<std::mutex> lock(m_mutex);
+			return (m_foreground_sleepers.size() + m_background_sleepers.size()) == m_slots.size();
+		}
+
+		void stop()
+		{
+			std::lock_guard<std::mutex> lock(m_mutex);
+
+			m_is_stopped = true;
+
+			while (!m_foreground_sleepers.empty())
+				wake_one_locked(m_foreground_sleepers);
+
+			while (!m_background_sleepers.empty())
+				wake_one_locked(m_background_sleepers);
+		}
+
+	private:
+		struct slot_t
+		{
+			std::condition_variable condition;
+			bool is_woken = false;
+		};
+
+		void wake_one_locked(std::vector<uint32_t>& sleepers)
+		{
+			if (sleepers.empty())
+				return;
+
+			slot_t& slot = m_slots[sleepers.back()];
+			sleepers.pop_back();
+
+			slot.is_woken = true;
+			slot.condition.notify_one();
+		}
+
+		std::mutex m_mutex;
+		std::vector<slot_t> m_slots;
+		std::vector<uint32_t> m_foreground_sleepers;
+		std::vector<uint32_t> m_background_sleepers;
+		bool m_is_stopped = false;
+		std::atomic<uint64_t> m_generation{ 0 };
+		std::atomic<uint32_t> m_num_waiters{ 0 };
+	};
 }
 
 // Deterministic half of the no-miss guarantee: with no concurrent call, try_remove must never miss work.
@@ -458,4 +579,372 @@ TEST_CASE("tree strands no work under parked workers", "[joblet_tree][unit]")
 	INFO(failed_num_workers << " workers, burst " << first_failed_burst);
 	CHECK(!has_hung);
 	CHECK(num_stranded == 0);
+}
+
+// Deterministic check for masked try_remove on a shared subtree with stale local bits.
+// With no concurrent call, K + 1 masked attempts (where K is popcount(priority_mask)) clear at most
+// K stale local priorities and reach the root scan and spill lists.
+TEST_CASE("masked try_remove misses no work when retried after local stale bits", "[joblet_tree][unit]")
+{
+	static constexpr uint32_t k_foreground_mask = (1U << uint32_t(joblet_priority_t::realtime)) | (1U << uint32_t(joblet_priority_t::high));
+	static constexpr uint32_t k_max_masked_attempts = 3;	// popcount(k_foreground_mask) + 1
+
+	// Two contexts on subtree 0 leave deferred stale bits at priority 0 and priority 1 at once.
+	{
+		tree_t tree(2);
+		thread_context_t context_a(tree, 0);
+		thread_context_t context_b(tree, 2);	// Wraps to subtree 0 with alias_index 1 (separate leaf lane)
+		thread_context_t remote_context(tree, 1);
+
+		park_job_t seed_p0;
+		park_job_t seed_p1;
+		park_job_t remote_job;
+
+		tree.add(context_a, seed_p0, uint32_t(joblet_priority_t::realtime));
+		REQUIRE(tree.try_remove(context_a, 1U << uint32_t(joblet_priority_t::realtime)) == &seed_p0);
+
+		tree.add(context_b, seed_p1, uint32_t(joblet_priority_t::high));
+		REQUIRE(tree.try_remove(context_b, 1U << uint32_t(joblet_priority_t::high)) == &seed_p1);
+
+		tree.add(remote_context, remote_job, uint32_t(joblet_priority_t::high));
+
+		joblet_t* found = nullptr;
+		uint32_t num_misses = 0;
+
+		for (uint32_t attempt = 0; attempt < k_max_masked_attempts; ++attempt)
+		{
+			found = tree.try_remove(context_a, k_foreground_mask);
+			if (found != nullptr)
+				break;
+
+			++num_misses;
+		}
+
+		CHECK(found == &remote_job);
+		if constexpr (test_settings_t::k_defer_cached_leaf_clear)
+			CHECK(num_misses == 2);
+		else
+			CHECK(num_misses == 0);
+
+		context_a.flush();
+		context_b.flush();
+		remote_context.flush();
+	}
+
+	// Randomized wave check across shared subtrees, stale deferred bits, and spills.
+	static constexpr uint32_t k_num_subtrees = 4;
+	static constexpr uint32_t k_num_contexts = 9;
+	static constexpr uint32_t k_capacity = k_num_subtrees * k_num_joblets_per_subtree;
+	static constexpr uint32_t k_num_steps = 50000;
+
+	tree_t tree(k_num_subtrees);
+
+	std::vector<thread_context_t> contexts(k_num_contexts);
+	for (uint32_t context_index = 0; context_index < k_num_contexts; ++context_index)
+		REQUIRE(contexts[context_index].initialize(tree, context_index));
+
+	std::vector<park_job_t> joblets(k_capacity + k_capacity / 4);
+	std::vector<park_job_t*> free_joblets;
+	free_joblets.reserve(joblets.size());
+
+	for (park_job_t& joblet : joblets)
+		free_joblets.push_back(&joblet);
+
+	std::mt19937 random(7);
+	uint32_t num_in_tree_by_priority[k_num_priorities] = {};
+	uint32_t num_in_tree = 0;
+	uint32_t num_missed = 0;
+	uint32_t num_outside_mask = 0;
+	uint32_t first_missed_step = 0;
+
+	bool is_filling = true;
+	uint32_t target = 1;
+
+	for (uint32_t step = 0; step < k_num_steps; ++step)
+	{
+		if (num_in_tree >= target)
+			is_filling = false;
+		else if (num_in_tree == 0)
+		{
+			is_filling = true;
+			const uint32_t wave = random() % 8;
+			target = wave == 0 ? uint32_t(joblets.size()) : (wave < 4 ? 1 + random() % 64 : 1 + random() % 1024);
+		}
+
+		thread_context_t& context = contexts[random() % k_num_contexts];
+		const bool do_add = is_filling ? (random() % 4) != 0 : (random() % 4) == 0;
+
+		if (do_add && !free_joblets.empty())
+		{
+			park_job_t* joblet = free_joblets.back();
+			free_joblets.pop_back();
+
+			const uint32_t priority = random() % k_num_priorities;
+			joblet->priority = priority;
+			tree.add(context, *joblet, priority);
+			++num_in_tree_by_priority[priority];
+			++num_in_tree;
+			continue;
+		}
+
+		const bool use_masked = (random() % 2) == 0;
+		if (use_masked)
+		{
+			const uint32_t num_foreground = num_in_tree_by_priority[0] + num_in_tree_by_priority[1];
+
+			joblet_t* raw = nullptr;
+			for (uint32_t attempt = 0; attempt < k_max_masked_attempts; ++attempt)
+			{
+				raw = tree.try_remove(context, k_foreground_mask);
+				if (raw != nullptr)
+					break;
+			}
+
+			if (raw != nullptr)
+			{
+				park_job_t* joblet = static_cast<park_job_t*>(raw);
+				if ((k_foreground_mask & (1U << joblet->priority)) == 0)
+					++num_outside_mask;
+
+				--num_in_tree_by_priority[joblet->priority];
+				--num_in_tree;
+				free_joblets.push_back(joblet);
+			}
+			else if (num_foreground != 0)
+			{
+				if (num_missed == 0)
+					first_missed_step = step;
+
+				++num_missed;
+			}
+		}
+		else
+		{
+			if (joblet_t* raw = tree.try_remove(context))
+			{
+				park_job_t* joblet = static_cast<park_job_t*>(raw);
+				--num_in_tree_by_priority[joblet->priority];
+				--num_in_tree;
+				free_joblets.push_back(joblet);
+			}
+			else if (num_in_tree != 0)
+			{
+				if (num_missed == 0)
+					first_missed_step = step;
+
+				++num_missed;
+			}
+		}
+	}
+
+	INFO("first miss at step " << first_missed_step);
+	CHECK(num_missed == 0);
+	CHECK(num_outside_mask == 0);
+
+	while (num_in_tree != 0)
+	{
+		bool removed_any = false;
+
+		for (thread_context_t& context : contexts)
+		{
+			while (tree.try_remove(context) != nullptr)
+			{
+				--num_in_tree;
+				removed_any = true;
+			}
+		}
+
+		if (!removed_any)
+			break;
+	}
+
+	CHECK(num_in_tree == 0);
+
+	for (thread_context_t& context : contexts)
+		context.flush();
+}
+
+// Concurrent regression test for parked foreground (masked) and background (unmasked) workers.
+// Uses a shared event-count generation across both classes and K + 1 masked retries after announce
+// so both exclusive subtrees and shared subtrees strand no work.
+TEST_CASE("tree strands no work under parked foreground and background workers", "[joblet_tree][unit]")
+{
+	static constexpr uint32_t k_num_subtrees = 4;
+	static constexpr uint32_t k_foreground_mask = (1U << uint32_t(joblet_priority_t::realtime)) | (1U << uint32_t(joblet_priority_t::high));
+	static constexpr uint32_t k_max_masked_attempts = 3;	// popcount(k_foreground_mask) + 1
+	static constexpr uint32_t k_num_generations = 2;
+	static constexpr uint32_t k_num_bursts = 300;
+	static constexpr uint32_t k_max_small_burst = 8;
+	static constexpr uint32_t k_overflow_burst_period = 150;
+	static constexpr uint32_t k_overflow_burst = (k_num_subtrees * k_num_joblets_per_subtree * 5) / 4;
+	static constexpr std::chrono::seconds k_hang_timeout{ 30 };
+
+	uint32_t num_oversubscribed = std::thread::hardware_concurrency() * 2;
+	if (num_oversubscribed < 8)
+		num_oversubscribed = 8;
+	if ((num_oversubscribed & 1U) != 0)
+		++num_oversubscribed;
+
+	// First pass gives each worker its own subtree; second pass shares subtrees across both classes.
+	const uint32_t worker_counts[] = { k_num_subtrees, num_oversubscribed };
+
+	uint32_t num_stranded = 0;
+	uint32_t failed_num_workers = 0;
+	uint32_t first_failed_burst = 0;
+	std::atomic<uint32_t> num_outside_mask{ 0 };
+	bool has_hung = false;
+
+	for (uint32_t config_index = 0; config_index < 2 && num_stranded == 0 && !has_hung; ++config_index)
+	{
+		const uint32_t num_workers = worker_counts[config_index];
+		const uint32_t num_foreground = num_workers / 2;
+
+		std::mt19937 random(config_index + 100);
+		std::uniform_int_distribution<uint32_t> small_burst(1, k_max_small_burst);
+
+		std::vector<uint32_t> bursts(k_num_bursts);
+		uint64_t num_joblets = 0;
+
+		for (uint32_t burst_index = 0; burst_index < k_num_bursts; ++burst_index)
+		{
+			bursts[burst_index] = (burst_index % k_overflow_burst_period) == k_overflow_burst_period - 1 ? k_overflow_burst : small_burst(random);
+			num_joblets += uint64_t(bursts[burst_index]) * (k_num_generations + 1);
+		}
+
+		std::vector<park_job_t> pool(num_joblets);
+		std::atomic<uint64_t> next_joblet{ 0 };
+		std::atomic<uint64_t> num_dispatched{ 0 };
+
+		tree_t tree(k_num_subtrees);
+		class_event_count_t event_count(num_workers);
+
+		const auto dispatch = [&](thread_context_t& context, park_job_t& job, bool is_foreground_worker)
+		{
+			if (is_foreground_worker && (k_foreground_mask & (1U << job.priority)) == 0)
+				num_outside_mask.fetch_add(1, std::memory_order_relaxed);
+
+			if (job.num_generations != 0)
+			{
+				park_job_t& child = pool[next_joblet.fetch_add(1, std::memory_order_relaxed)];
+				child.num_generations = job.num_generations - 1;
+				child.priority = (job.priority + 1) % k_num_priorities;
+
+				tree.add(context, child, child.priority);
+				event_count.notify_after_add((k_foreground_mask & (1U << child.priority)) != 0);
+			}
+
+			num_dispatched.fetch_add(1, std::memory_order_release);
+		};
+
+		std::vector<std::thread> workers;
+		workers.reserve(num_workers);
+
+		for (uint32_t worker_index = 0; worker_index < num_workers; ++worker_index)
+		{
+			const bool is_foreground = worker_index < num_foreground;
+
+			workers.emplace_back([&, worker_index, is_foreground]()
+			{
+				thread_context_t context(tree, worker_index);
+
+				while (true)
+				{
+					joblet_t* joblet = is_foreground
+						? tree.try_remove(context, k_foreground_mask)
+						: tree.try_remove(context);
+
+					if (joblet != nullptr)
+					{
+						dispatch(context, *static_cast<park_job_t*>(joblet), is_foreground);
+						continue;
+					}
+
+					const uint64_t seen_generation = event_count.prepare_wait();
+
+					if (is_foreground)
+					{
+						for (uint32_t attempt = 0; attempt < k_max_masked_attempts; ++attempt)
+						{
+							joblet = tree.try_remove(context, k_foreground_mask);
+							if (joblet != nullptr)
+								break;
+						}
+					}
+					else
+					{
+						joblet = tree.try_remove(context);
+					}
+
+					if (joblet != nullptr)
+					{
+						event_count.cancel_wait();
+						dispatch(context, *static_cast<park_job_t*>(joblet), is_foreground);
+						continue;
+					}
+
+					if (!event_count.commit_wait(worker_index, is_foreground, seen_generation))
+						break;
+				}
+			});
+		}
+
+		// External producer shares subtrees round-robin with workers.
+		thread_context_t producer_context(tree, 0);
+		uint64_t num_expected = 0;
+
+		for (uint32_t burst_index = 0; burst_index < k_num_bursts && num_stranded == 0 && !has_hung; ++burst_index)
+		{
+			for (uint32_t index = 0; index < bursts[burst_index]; ++index)
+			{
+				park_job_t& job = pool[next_joblet.fetch_add(1, std::memory_order_relaxed)];
+				job.num_generations = k_num_generations;
+				job.priority = index % k_num_priorities;
+
+				tree.add(producer_context, job, job.priority);
+				event_count.notify_after_add((k_foreground_mask & (1U << job.priority)) != 0);
+			}
+
+			num_expected += uint64_t(bursts[burst_index]) * (k_num_generations + 1);
+
+			const auto hang_deadline = std::chrono::steady_clock::now() + k_hang_timeout;
+			uint32_t num_polls = 0;
+
+			while (num_dispatched.load(std::memory_order_acquire) != num_expected)
+			{
+				if (event_count.every_worker_sleeps() && num_dispatched.load(std::memory_order_acquire) != num_expected)
+				{
+					num_stranded = uint32_t(num_expected - num_dispatched.load(std::memory_order_acquire));
+					failed_num_workers = num_workers;
+					first_failed_burst = burst_index;
+					break;
+				}
+
+				if ((++num_polls % 1024) == 0 && std::chrono::steady_clock::now() >= hang_deadline)
+				{
+					has_hung = true;
+					break;
+				}
+
+				if (num_workers >= num_oversubscribed)
+					std::this_thread::yield();
+			}
+		}
+
+		event_count.stop();
+
+		for (std::thread& worker : workers)
+			worker.join();
+
+		while (tree.try_remove(producer_context) != nullptr)
+			;
+
+		CHECK(tree.get_stats().num_total_joblets == 0);
+
+		producer_context.flush();
+	}
+
+	INFO(failed_num_workers << " workers, burst " << first_failed_burst);
+	CHECK(!has_hung);
+	CHECK(num_stranded == 0);
+	CHECK(num_outside_mask.load() == 0);
 }

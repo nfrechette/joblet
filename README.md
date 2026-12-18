@@ -7,6 +7,7 @@
 [![GitHub release](https://img.shields.io/github/release/nfrechette/joblet.svg)](https://github.com/nfrechette/joblet/releases)
 [![Documentation](https://img.shields.io/badge/docs-API%20reference-blue)](https://nfrechette.github.io/joblet/)
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://raw.githubusercontent.com/nfrechette/joblet/main/LICENSE)
+[![Conan](https://img.shields.io/conan/v/joblet)](https://conan.io/center/recipes/joblet)
 
 # Joblet Framework
 
