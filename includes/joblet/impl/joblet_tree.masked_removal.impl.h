@@ -62,6 +62,24 @@ namespace joblet
 		return try_remove_masked(context, priority_mask, steal_mask);
 	}
 
+	// Final masked check before parking: retries up to popcount(priority_mask) + 1 times so stale
+	// local subtree bits clear and the final attempt reaches the root scan and spill lists.
+	// See docs/details/miss_and_parking_guarantee.md.
+	template<uint32_t num_priorities, class settings_t>
+	inline joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::try_remove_final(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask)
+	{
+		const uint32_t masked_priorities = priority_mask & k_all_priorities_mask;
+		const uint32_t max_attempts = uint32_t(std::popcount(masked_priorities)) + 1;
+
+		for (uint32_t attempt = 0; attempt < max_attempts; ++attempt)
+		{
+			if (joblet_handle_t joblet = try_remove(context, priority_mask, steal_mask))
+				return joblet;
+		}
+
+		return joblet_handle_t(nullptr);
+	}
+
 	// One unrolled step of the frameless masked search. Instantiated per priority so every
 	// compiler (MSVC too) emits constant offsets and tail jumps. See docs/details/masked_removal.md.
 	template<uint32_t num_priorities, class settings_t>

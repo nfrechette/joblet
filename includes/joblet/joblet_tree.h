@@ -300,9 +300,9 @@ namespace joblet
 		add_result_t add(thread_context_t& context, joblet_arg_t joblet, uint32_t priority);
 
 		/// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
-		/// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses
-		/// and a read-only check (contains() or contains_below()) finds no work.
-		/// See docs/details/miss_and_parking_guarantee.md.
+		/// Call announce_idle(), try one final try_remove() (or try_remove_final() for masked
+		/// workers), and sleep only if that removal misses and a read-only check (contains() or
+		/// contains_below()) finds no work. See docs/details/miss_and_parking_guarantee.md.
 		void announce_idle(const thread_context_t& context)
 			requires (settings_t::k_idle_wake);
 
@@ -360,6 +360,14 @@ namespace joblet
 		/// sampled occasionally among other priorities, bind a dedicated context to that subtree so
 		/// its bias advances evenly. See docs/details/masked_removal.md.
 		joblet_handle_t try_remove(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
+
+		/// Performs the final masked removal check before a worker parks.
+		///
+		/// Calls masked try_remove() up to popcount(priority_mask & k_all_priorities_mask) + 1 times
+		/// so any stale local subtree bits clear and the final attempt reaches the root scan and spill
+		/// lists. Use this after announce_idle() or an event-count fence for workers that must not
+		/// take priorities outside priority_mask. See docs/details/miss_and_parking_guarantee.md.
+		joblet_handle_t try_remove_final(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
 
 		/// Returns true if the tree currently holds work at any priority in priority_mask
 		/// (bit N is priority N; defaults to k_all_priorities_mask).

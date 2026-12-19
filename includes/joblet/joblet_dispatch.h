@@ -186,6 +186,9 @@ namespace joblet
 		/// Removes one joblet matching priority_mask and steal_mask, or returns nullptr.
 		joblet_t* (*try_remove_masked)(void* tree, void* context, uint32_t priority_mask, uint64_t steal_mask);
 
+		/// Performs the final masked removal check before a worker parks.
+		joblet_t* (*try_remove_final)(void* tree, void* context, uint32_t priority_mask, uint64_t steal_mask);
+
 		/// Raises lower-priority joblets by one priority, up to num_joblets per priority.
 		uint32_t (*boost_n)(void* tree, void* boost_context, uint32_t num_joblets);
 	};
@@ -368,6 +371,9 @@ namespace joblet
 
 		/// Removes and returns one joblet that matches priority_mask and steal_mask, or nullptr if none exists.
 		inline joblet_t* try_remove(joblet_dispatch_thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_dispatch_all_subtrees_mask);
+
+		/// Performs the final masked removal check before a worker parks.
+		inline joblet_t* try_remove_final(joblet_dispatch_thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_dispatch_all_subtrees_mask);
 
 		/// Raises lower-priority joblets by one priority, up to num_joblets per priority.
 		/// Returns the number of joblets that boost_n raises.
@@ -613,6 +619,11 @@ namespace joblet
 	inline joblet_t* joblet_dispatch_tree_t::try_remove(joblet_dispatch_thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask)
 	{
 		return m_try_remove_masked(m_tree, context.m_context, priority_mask, steal_mask);
+	}
+
+	inline joblet_t* joblet_dispatch_tree_t::try_remove_final(joblet_dispatch_thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask)
+	{
+		return m_table->try_remove_final(m_tree, context.m_context, priority_mask, steal_mask);
 	}
 
 	inline uint32_t joblet_dispatch_tree_t::boost_n(joblet_dispatch_boost_context_t& context, uint32_t num_joblets)

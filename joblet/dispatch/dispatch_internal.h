@@ -125,6 +125,11 @@ namespace joblet
 				return static_cast<tree_t*>(tree)->try_remove(*static_cast<thread_context_t*>(context), priority_mask, steal_mask);
 			}
 
+			static joblet_t* try_remove_final(void* tree, void* context, uint32_t priority_mask, uint64_t steal_mask)
+			{
+				return static_cast<tree_t*>(tree)->try_remove_final(*static_cast<thread_context_t*>(context), priority_mask, steal_mask);
+			}
+
 			static uint32_t boost_n(void* tree, void* boost_context, uint32_t num_joblets)
 			{
 				return static_cast<tree_t*>(tree)->boost_n(*static_cast<boost_context_t*>(boost_context), num_joblets);
@@ -174,6 +179,7 @@ namespace joblet
 				&entry_points_t::add_batch,
 				&entry_points_t::try_remove,
 				&entry_points_t::try_remove_masked,
+				&entry_points_t::try_remove_final,
 				&entry_points_t::boost_n,
 			};
 
