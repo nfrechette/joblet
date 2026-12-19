@@ -27,9 +27,9 @@
 // Included only once from joblet_tree.h, after the tree class is complete
 
 #include "joblet/impl/joblet_bias.h"
+#include "joblet/impl/joblet_error.h"
 
 #include <atomic>
-#include <cassert>
 #include <cstdint>
 
 namespace joblet
@@ -70,17 +70,17 @@ namespace joblet
 
 		if (held_entry_mask != 0)
 		{
-#if !defined(NDEBUG)
-			assert(m_tree->m_generation == m_tree_generation && "the tree this context was bound to has been destroyed");
-			assert(m_is_unflushed && "a flushed context cannot hold cached free entries");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+			JOBLET_ASSERT(m_tree->m_generation == m_tree_generation, "the tree this context was bound to has been destroyed");
+			JOBLET_ASSERT(m_is_unflushed, "a flushed context cannot hold cached free entries");
 #endif
 			m_tree->flush_free_entry_cache(*this);
 		}
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		if (m_is_unflushed)
 		{
-			assert(m_tree->m_generation == m_tree_generation && "the tree this context was bound to has been destroyed");
+			JOBLET_ASSERT(m_tree->m_generation == m_tree_generation, "the tree this context was bound to has been destroyed");
 			m_tree->m_num_unflushed_contexts.fetch_sub(1, std::memory_order_relaxed);
 			m_is_unflushed = false;
 		}
@@ -107,7 +107,7 @@ namespace joblet
 
 		// Reset all context state first so a failed call leaves this context invalid
 		m_tree = nullptr;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		m_tree_generation = 0;
 #endif
 		m_subtree_index = 0;
@@ -183,7 +183,7 @@ namespace joblet
 
 		// Publish m_tree last so hot paths see a valid pointer only after all fields are ready
 		m_tree = &tree;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		m_tree_generation = tree.m_generation;
 		tree.m_num_unflushed_contexts.fetch_add(1, std::memory_order_relaxed);
 		m_is_unflushed = true;

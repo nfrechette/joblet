@@ -29,6 +29,7 @@ TESTS = [
 	('park_masked_event_count', 'test_park_masked_event_count.cpp', []),
 	('idle_wake_acquire', 'test_idle_wake.cpp', ['-DJOBLET_GENMC_RELAXED_WALK=0']),
 	('idle_wake_relaxed', 'test_idle_wake.cpp', ['-DJOBLET_GENMC_RELAXED_WALK=1']),
+	('idle_wake_two_workers', 'test_idle_wake_two_workers.cpp', []),
 	('single_subtree_strand', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=0']),
 	('single_subtree_park_acquire', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=1', '-DJOBLET_GENMC_RELAXED_WALK=0']),
 	('single_subtree_park_relaxed', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=1', '-DJOBLET_GENMC_RELAXED_WALK=1']),

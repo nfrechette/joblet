@@ -357,6 +357,84 @@ TEST_CASE("steal mask takes spilled joblets only from the subtrees it holds", "[
 	check_tree_is_empty(tree, { &context, &other_context });
 }
 
+TEST_CASE("contains and contains_below report resident and spilled work", "[joblet_tree][unit]")
+{
+	tree_t tree(2);
+
+	thread_context_t context0(tree, 0);
+	thread_context_t context1(tree, 1);
+
+	CHECK(tree.empty());
+	CHECK(!tree.contains());
+	CHECK(!tree.contains(0));
+	CHECK(!tree.contains_below(k_num_priorities));
+
+	joblet_t low_job;
+	tree.add(context0, low_job, k_low);
+
+	CHECK(!tree.empty());
+	CHECK(tree.contains());
+	CHECK(tree.contains(1U << k_low));
+	CHECK(tree.contains((1U << k_high) | (1U << k_low)));
+	CHECK(!tree.contains((1U << k_realtime) | (1U << k_high) | (1U << k_normal)));
+	CHECK(!tree.contains(0));
+	CHECK(!tree.contains_below(k_low));
+	CHECK(tree.contains_below(k_num_priorities));
+
+	CHECK(tree.try_remove(context0) == &low_job);
+
+	// Drain any deferred clear bit before checking empty.
+	CHECK(tree.try_remove(context0) == nullptr);
+	CHECK(tree.empty());
+	CHECK(!tree.contains());
+	CHECK(!tree.contains_below(k_num_priorities));
+
+	// Spill into priority k_low and verify both queries see spilled-only work.
+	std::vector<joblet_t> jobs(2 * k_num_joblets_per_subtree + 8);
+	for (joblet_t& job : jobs)
+		tree.add(context0, job, k_low);
+
+	CHECK(!tree.empty());
+	CHECK(tree.contains(1U << k_low));
+	CHECK(tree.contains_below(k_num_priorities));
+	CHECK(!tree.contains_below(k_low));
+
+	while (tree.try_remove(context1) != nullptr)
+		;
+
+	check_tree_is_empty(tree, { &context0, &context1 });
+	CHECK(tree.empty());
+}
+
+TEST_CASE("try_remove_final clears local stale bits and reaches remote work", "[joblet_tree][unit]")
+{
+	tree_t tree(2);
+
+	thread_context_t local_context(tree, 0);
+	thread_context_t remote_context(tree, 1);
+
+	// Seed a deferred local work bit on subtree 0 at k_realtime and k_high.
+	joblet_t seed_rt;
+	joblet_t seed_high;
+	tree.add(local_context, seed_rt, k_realtime);
+	tree.add(local_context, seed_high, k_high);
+	REQUIRE(tree.try_remove(local_context) == &seed_rt);
+	REQUIRE(tree.try_remove(local_context) == &seed_high);
+
+	// Add real work on subtree 1 at k_high.
+	joblet_t remote_job;
+	tree.add(remote_context, remote_job, k_high);
+
+	const uint32_t foreground_mask = (1U << k_realtime) | (1U << k_high);
+
+	// A single try_remove_final clears the stale local bits and steals remote_job.
+	CHECK(tree.try_remove_final(local_context, foreground_mask) == &remote_job);
+	CHECK(tree.try_remove_final(local_context, foreground_mask) == nullptr);
+	CHECK(tree.try_remove_final(local_context, 0) == nullptr);
+
+	check_tree_is_empty(tree, { &local_context, &remote_context });
+}
+
 #if JOBLET_TEST_TRAPS_INVALID_CONTEXT && JOBLET_TEST_CAN_FORK
 TEST_CASE("priority mask traps a context registered with another tree", "[joblet_tree][unit]")
 {

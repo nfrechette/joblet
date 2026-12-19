@@ -24,6 +24,8 @@
 // SOFTWARE.
 ////////////////////////////////////////////////////////////////////////////////
 
+#include "joblet/impl/joblet_error.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <new>	// For hardware_destructive_interference_size

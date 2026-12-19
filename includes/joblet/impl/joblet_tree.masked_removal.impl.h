@@ -39,11 +39,11 @@ namespace joblet
 		}
 		else
 		{
-			assert(context.m_tree == this && "the context is not bound to this tree");
+			JOBLET_ASSERT(context.m_tree == this, "the context is not bound to this tree");
 		}
 
-#if !defined(NDEBUG)
-		assert(context.m_tree_generation == m_generation && "the context was bound to a destroyed tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(context.m_tree_generation == m_generation, "the context was bound to a destroyed tree");
 
 		if (!context.m_is_unflushed)
 		{
@@ -60,6 +60,24 @@ namespace joblet
 		}
 
 		return try_remove_masked(context, priority_mask, steal_mask);
+	}
+
+	// Final masked check before parking: retries up to popcount(priority_mask) + 1 times so stale
+	// local subtree bits clear and the final attempt reaches the root scan and spill lists.
+	// See docs/details/miss_and_parking_guarantee.md.
+	template<uint32_t num_priorities, class settings_t>
+	inline joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::try_remove_final(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask)
+	{
+		const uint32_t masked_priorities = priority_mask & k_all_priorities_mask;
+		const uint32_t max_attempts = uint32_t(std::popcount(masked_priorities)) + 1;
+
+		for (uint32_t attempt = 0; attempt < max_attempts; ++attempt)
+		{
+			if (joblet_handle_t joblet = try_remove(context, priority_mask, steal_mask))
+				return joblet;
+		}
+
+		return joblet_handle_t(nullptr);
 	}
 
 	// One unrolled step of the frameless masked search. Instantiated per priority so every
@@ -131,7 +149,7 @@ namespace joblet
 	{
 		const uint32_t subtree_index = subtree_index_of(context);
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		subtree_t& subtree = get_subtree(subtree_index);
 
@@ -214,7 +232,7 @@ namespace joblet
 		const uint32_t priority_mask = packed_priority_mask & k_all_priorities_mask;
 		const uint32_t subtree_index = context.m_subtree_index;
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		// Cache m_subtrees locally across drain calls
 		subtree_t* subtrees = m_subtrees;
@@ -239,7 +257,7 @@ namespace joblet
 		// Reload masks at the resume priority because they may have changed since the leaf search
 		if (priority < k_num_priorities)
 		{
-			assert((priority_mask & (1U << priority)) != 0);
+			JOBLET_ASSERT((priority_mask & (1U << priority)) != 0, "priority is not set in priority_mask");
 
 			remaining_priority_mask = priority_mask & ~((2U << priority) - 1);
 

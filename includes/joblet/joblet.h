@@ -24,8 +24,9 @@
 // SOFTWARE.
 ////////////////////////////////////////////////////////////////////////////////
 
+#include "joblet/impl/joblet_error.h"
+
 #include <atomic>
-#include <cassert>
 #include <cstdint>
 
 namespace joblet
@@ -116,7 +117,7 @@ namespace joblet
 	/// Packs joblet's address with a 3-bit tag (must be <= k_joblet_max_tag; no default tag).
 	inline joblet_ptr_t make_joblet_ptr(joblet_t& joblet, uint32_t tag)
 	{
-		assert(tag <= k_joblet_max_tag && "a tag holds three bits");
+		JOBLET_ASSERT(tag <= k_joblet_max_tag, "a tag holds three bits");
 		return reinterpret_cast<joblet_ptr_t>(reinterpret_cast<uintptr_t>(&joblet) | tag);
 	}
 

@@ -40,8 +40,8 @@ namespace joblet
 		if (context.m_tree != this) [[unlikely]]
 			return 0;
 
-#if !defined(NDEBUG)
-		assert(context.m_tree_generation == m_generation && "the boost context was bound to a destroyed tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(context.m_tree_generation == m_generation, "the boost context was bound to a destroyed tree");
 #endif
 
 		uint32_t num_boosted = 0;
@@ -86,7 +86,7 @@ namespace joblet
 	JOBLET_IMPL_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::boost_resident_joblets(boost_context_t& context, uint32_t priority, uint32_t num_joblets)
 		requires (num_priorities > joblet_impl::k_first_boosted_priority)
 	{
-		assert(priority >= joblet_impl::k_first_boosted_priority && priority < k_num_priorities);
+		JOBLET_ASSERT(priority >= joblet_impl::k_first_boosted_priority && priority < k_num_priorities, "priority out of boostable range");
 
 		const uint32_t cursor = context.m_cursor[priority];
 		const uint32_t start_entry_index = cursor < m_num_joblets ? cursor : 0;
@@ -111,7 +111,7 @@ namespace joblet
 		// Returns a bit mask with bits [lo, hi) set (0 <= lo <= hi <= 64)
 		JOBLET_FORCE_INLINE uint64_t bit_range_mask(uint32_t lo, uint32_t hi)
 		{
-			assert(lo <= hi && hi <= 64);
+			JOBLET_ASSERT(lo <= hi && hi <= 64, "bit range out of bounds");
 
 			const uint64_t below_hi = hi >= 64 ? ~0ULL : (1ULL << hi) - 1;
 			const uint64_t below_lo = lo >= 64 ? ~0ULL : (1ULL << lo) - 1;
@@ -134,7 +134,7 @@ namespace joblet
 		const uint32_t begin_subtree_index = begin_entry_index / joblet_tree_t::k_num_joblets_per_subtree;
 		const uint32_t last_subtree_index = last_entry_index / joblet_tree_t::k_num_joblets_per_subtree;
 
-		assert(last_subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(last_subtree_index < m_num_subtrees, "last_subtree_index out of range");
 
 		if constexpr (k_multi_domain)
 		{
@@ -312,7 +312,7 @@ namespace joblet
 	JOBLET_IMPL_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::boost_spilled_joblets(boost_context_t& context, uint32_t priority, uint32_t num_joblets)
 		requires (num_priorities > joblet_impl::k_first_boosted_priority)
 	{
-		assert(priority >= joblet_impl::k_first_boosted_priority && priority < k_num_priorities);
+		JOBLET_ASSERT(priority >= joblet_impl::k_first_boosted_priority && priority < k_num_priorities, "priority out of boostable range");
 
 		// Relaxed hint load; see docs/details/spill_list.md
 		uint64_t spilled_subtree_mask;
@@ -325,7 +325,7 @@ namespace joblet
 		if (spilled_subtree_mask == 0) [[likely]]
 			return 0;
 
-		assert(m_num_subtrees != 0);
+		JOBLET_ASSERT(m_num_subtrees != 0, "m_num_subtrees must not be zero");
 
 		const uint32_t target_priority = priority - 1;
 		const uint32_t start_subtree_index = context.m_spill_cursor[priority] % m_num_subtrees;
@@ -372,7 +372,7 @@ namespace joblet
 				// Terminate the chain and append it to target's drain list
 				chain_tail->m_state.store(spill_state(0, spill_tag(chain_tail_state)), std::memory_order_relaxed);
 
-				assert((subtree.spill_drain_head[target_priority] == 0) == (subtree.spill_drain_tail[target_priority] == 0));
+				JOBLET_ASSERT((subtree.spill_drain_head[target_priority] == 0) == (subtree.spill_drain_tail[target_priority] == 0), "spill drain head and tail must match emptiness");
 
 				if (subtree.spill_drain_tail[target_priority] != 0)
 				{

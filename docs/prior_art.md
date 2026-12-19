@@ -32,7 +32,7 @@ Strengths:
 Trade-offs:
 
 * Provides no priority support.
-* Runs on Linux only because it depends on RCU.
+* Runs on Linux only because it depends on `rseq`, `io_uring`, and `eventfd`.
 * Searches adjacent queues linearly in topology order when local work runs out.
 * Delays remote steals: a thread spins 1us before its SMT sibling, 50us before its socket, and 500us before another socket.
 

@@ -161,9 +161,9 @@ namespace joblet
 		/// False: the check becomes a debug assert, and an invalid context causes undefined
 		/// behavior in release builds. Disable this only if callers guarantee valid bindings.
 		///
-		/// Debug builds (!NDEBUG) also verify a monotonic tree generation ID on every call and
-		/// assert in ~joblet_tree_t() that no unflushed contexts remain. Release builds pay zero
-		/// cost for those debug checks.
+		/// Builds with assert checks enabled (see joblet/joblet_config.h) also verify a monotonic
+		/// tree generation ID on every call and assert in ~joblet_tree_t() that no unflushed
+		/// contexts remain. Builds without assert checks pay zero cost for those checks.
 		static constexpr bool k_validate_context = true;
 
 		/// Sets how often boost_n scans spill lists before resident entries: one call in this many
@@ -202,11 +202,12 @@ namespace joblet
 
 		/// Tracks subtrees with no awake worker in a tree-wide idle mask returned by add.
 		///
-		/// True: an idle worker calls announce_idle, tries one final try_remove, and sleeps on
-		/// its subtree queue if it misses. Both add overloads return the idle mask read after
+		/// True: an idle worker calls announce_idle, runs its final try_remove (or try_remove_final),
+		/// checks contains() read-only, and sleeps on its subtree queue only if both find no work.
+		/// Both add overloads end on a full barrier after publish and return the idle mask read after
 		/// publish (usually 0). On a non-zero mask, the caller invokes claim_idle_worker to pick
-		/// one subtree and wakes a sleeper there. On x86, the locked publish already acts as a
-		/// full barrier, so add pays one load instead of an external ~7ns event-count fence.
+		/// one eligible subtree and wakes a sleeper there. On x86, the locked publish already acts as
+		/// a full barrier, so add pays one load instead of an external ~7ns event-count fence.
 		/// False: both add overloads return void with zero overhead.
 		///
 		/// Policy: one awake worker per subtree. A worker that takes work after announce_idle

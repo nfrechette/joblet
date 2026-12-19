@@ -69,7 +69,7 @@ namespace
 	// builds on a 128-byte cache line, extra debug fields place the starved context on a second line.
 	static_assert(!k_has_starved_removal<thread_context_t>);
 	static_assert(k_has_starved_removal<starved_context_t>);
-#if defined(NDEBUG)
+#if !defined(JOBLET_HAS_ASSERT_CHECKS)
 	static_assert(sizeof(starved_context_t) == sizeof(thread_context_t));
 #endif
 

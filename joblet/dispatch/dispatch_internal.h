@@ -53,6 +53,8 @@ namespace joblet
 			static void* make_tree(void* buffer, size_t buffer_size, uint32_t num_subtrees) { return tree_t::make(buffer, buffer_size, num_subtrees); }
 			static void destroy_tree(void* tree) { tree_t::destroy(static_cast<tree_t*>(tree)); }
 			static bool is_tree_valid(const void* tree) { return static_cast<const tree_t*>(tree)->is_valid(); }
+			static bool contains(const void* tree, uint32_t priority_mask) { return static_cast<const tree_t*>(tree)->contains(priority_mask); }
+			static bool empty(const void* tree) { return static_cast<const tree_t*>(tree)->empty(); }
 			static bool contains_below(const void* tree, uint32_t priority) { return static_cast<const tree_t*>(tree)->contains_below(priority); }
 			static joblet_dispatch_stats_t get_stats(const void* tree) { return static_cast<const tree_t*>(tree)->get_stats(); }
 
@@ -124,6 +126,11 @@ namespace joblet
 				return static_cast<tree_t*>(tree)->try_remove(*static_cast<thread_context_t*>(context), priority_mask, steal_mask);
 			}
 
+			static joblet_t* try_remove_final(void* tree, void* context, uint32_t priority_mask, uint64_t steal_mask)
+			{
+				return static_cast<tree_t*>(tree)->try_remove_final(*static_cast<thread_context_t*>(context), priority_mask, steal_mask);
+			}
+
 			static uint32_t boost_n(void* tree, void* boost_context, uint32_t num_joblets)
 			{
 				return static_cast<tree_t*>(tree)->boost_n(*static_cast<boost_context_t*>(boost_context), num_joblets);
@@ -154,6 +161,8 @@ namespace joblet
 				&entry_points_t::make_tree,
 				&entry_points_t::destroy_tree,
 				&entry_points_t::is_tree_valid,
+				&entry_points_t::contains,
+				&entry_points_t::empty,
 				&entry_points_t::contains_below,
 				&entry_points_t::get_stats,
 				nullptr,
@@ -172,6 +181,7 @@ namespace joblet
 				&entry_points_t::add_batch,
 				&entry_points_t::try_remove,
 				&entry_points_t::try_remove_masked,
+				&entry_points_t::try_remove_final,
 				&entry_points_t::boost_n,
 			};
 

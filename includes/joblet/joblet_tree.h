@@ -35,7 +35,6 @@
 
 #include <atomic>
 #include <bit>
-#include <cassert>
 #include <cstdint>
 #include <type_traits>
 
@@ -158,6 +157,14 @@ namespace joblet
 		/// Sentinel returned by claim_idle_worker() when another thread claims every idle bit first.
 		static constexpr uint32_t k_no_idle_worker = ~0U;
 
+		/// True when every exit of add() (single and batch, including pure spill) ends on a full
+		/// memory barrier after the publish.
+		///
+		/// Event-count callers need their own seq_cst fence after add() when this constant is false
+		/// (including on x86, where the pure-spill exit ends on a release store). When true, callers
+		/// can omit that fence. See docs/details/miss_and_parking_guarantee.md.
+		static constexpr bool k_add_ends_on_full_barrier = settings_t::k_idle_wake;
+
 		static_assert(!settings_t::k_joblet_tags || alignof(joblet_t) > k_joblet_max_tag,
 			"a tag rides in the low bits of a joblet's address, so a joblet has to leave three of them clear");
 
@@ -259,7 +266,7 @@ namespace joblet
 		uint32_t get_domain_size(uint32_t domain_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(domain_index < m_domain_tables.num_domains);
+			JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
 
 			const uint32_t end_subtree_index = domain_index + 1 < m_domain_tables.num_domains
 				? m_domain_tables.domain_first_subtree[domain_index + 1] : m_num_subtrees;
@@ -271,8 +278,8 @@ namespace joblet
 		uint32_t subtree_index_of(uint32_t domain_index, uint32_t local_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(domain_index < m_domain_tables.num_domains);
-			assert(local_index < get_domain_size(domain_index));
+			JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
+			JOBLET_ASSERT(local_index < get_domain_size(domain_index), "local_index out of range");
 
 			return m_domain_tables.domain_first_subtree[domain_index] + local_index;
 		}
@@ -281,7 +288,7 @@ namespace joblet
 		uint32_t domain_index_of(uint32_t subtree_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(subtree_index < m_num_subtrees);
+			JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 			return domain_of(subtree_index);
 		}
@@ -294,15 +301,17 @@ namespace joblet
 		/// on intrusive spill lists and seats them as entries free up. Spilled joblets at equal
 		/// priority have no FIFO guarantee, but removals drain them until the lists are empty.
 		///
-		/// An unbound or foreign context traps when k_validate_context is true, and asserts in
-		/// debug (undefined behavior in release) when false.
-		/// With k_idle_wake, returns the idle mask read after publish; pass non-zero masks to
-		/// claim_idle_worker().
+		/// An unbound or foreign context traps when k_validate_context is true, and asserts when
+		/// assert checks are enabled (undefined behavior otherwise) when false.
+		/// With k_idle_wake, every exit of add() ends on a full barrier after the publish
+		/// (k_add_ends_on_full_barrier is true) and returns the idle mask read after publish; pass
+		/// non-zero masks to claim_idle_worker().
 		add_result_t add(thread_context_t& context, joblet_arg_t joblet, uint32_t priority);
 
 		/// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
-		/// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses.
-		/// The full barriers in announce_idle() and add() prevent lost wakes.
+		/// Call announce_idle(), try one final try_remove() (or try_remove_final() for masked
+		/// workers), and sleep only if that removal misses and a read-only check (contains() or
+		/// contains_below()) finds no work. See docs/details/miss_and_parking_guarantee.md.
 		void announce_idle(const thread_context_t& context)
 			requires (settings_t::k_idle_wake);
 
@@ -313,10 +322,14 @@ namespace joblet
 			requires (settings_t::k_idle_wake);
 
 		/// Atomically claims one idle subtree from idle_mask and returns its flat subtree index,
-		/// or k_no_idle_worker if other threads claimed all bits first. Wake one sleeper on that subtree.
+		/// or k_no_idle_worker if no eligible bit remains. Wake one sleeper on that subtree.
 		/// preferred_mask biases selection toward nearby subtrees (or domains in multi_domain)
-		/// before other idle subtrees.
-		uint32_t claim_idle_worker(joblet_idle_mask_t idle_mask, uint64_t preferred_mask = k_all_subtrees_mask)
+		/// before other eligible idle subtrees.
+		/// eligible_mask restricts claims to subtrees (or domains in multi_domain) whose bits are
+		/// set, so an add for one worker class never wakes a worker of another class.
+		uint32_t claim_idle_worker(joblet_idle_mask_t idle_mask,
+			uint64_t preferred_mask = k_all_subtrees_mask,
+			uint64_t eligible_mask = k_all_subtrees_mask)
 			requires (settings_t::k_idle_wake);
 
 		/// Issues a full fence and returns the idle mask for paths that publish work without add()
@@ -325,7 +338,8 @@ namespace joblet
 			requires (settings_t::k_idle_wake);
 
 		/// Adds a batch of count joblets at priority with lower per-joblet overhead than single add().
-		/// Shares the same priority, spill, context validation, and k_idle_wake rules as single add().
+		/// Shares the same priority, spill, context validation, and k_idle_wake rules as single add()
+		/// (including the full barrier on every exit when k_idle_wake is true).
 		/// Returns 0 with k_idle_wake when count is 0.
 		add_result_t add(thread_context_t& context, const joblet_handle_t* joblets, uint32_t count, uint32_t priority);
 
@@ -361,10 +375,38 @@ namespace joblet
 		/// its bias advances evenly. See docs/details/masked_removal.md.
 		joblet_handle_t try_remove(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
 
+		/// Performs the final masked removal check before a worker parks.
+		///
+		/// Calls masked try_remove() up to popcount(priority_mask & k_all_priorities_mask) + 1 times
+		/// so any stale local subtree bits clear and the final attempt reaches the root scan and spill
+		/// lists. Use this after announce_idle() or an event-count fence for workers that must not
+		/// take priorities outside priority_mask. See docs/details/miss_and_parking_guarantee.md.
+		joblet_handle_t try_remove_final(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
+
+		/// Returns true if the tree currently holds work at any priority in priority_mask
+		/// (bit N is priority N; defaults to k_all_priorities_mask).
+		///
+		/// Best effort and read-only: checks each selected priority's root mask and spill mask
+		/// (or subtree masks in single_subtree). May return true for a stale set bit left by a
+		/// deferred clear; a caller that loops on it calls try_remove(), which clears the stale bit.
+		bool contains(uint32_t priority_mask = k_all_priorities_mask) const;
+
+		/// Returns true when the tree holds no work, and false otherwise.
+		///
+		/// Best effort and read-only: checks every priority's root mask and spill mask (or subtree
+		/// masks in single_subtree) with unrolled fixed-bound loops. True may be a false positive
+		/// under concurrent activity, because another thread can hold a joblet in flight (bulk
+		/// steal, eviction, spill drain, or boost) or open a mask clear window. False may also
+		/// occur on a stale set bit left by a deferred clear.
+		bool empty() const;
+
 		/// Returns true if the tree currently holds work with a higher priority (lower index) than
-		/// priority. Always false for priority 0.
+		/// priority. Always false for priority 0. Pass k_num_priorities to test any priority.
+		///
 		/// Best effort and read-only: costs one load of each higher priority's root mask and spill
-		/// count. Long joblets can poll this with their own priority to decide whether to yield.
+		/// count. May return true for a stale set bit left by a deferred clear; a caller that loops
+		/// on it calls try_remove(), which clears the stale bit. Long joblets can poll this with
+		/// their own priority to decide whether to yield.
 		bool contains_below(uint32_t priority) const;
 
 		/// Raises lower-priority joblets by one priority (up to num_joblets per priority) to bound
@@ -530,7 +572,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(subtree_index == 0);
+				JOBLET_ASSERT(subtree_index == 0, "single_subtree tree has only subtree 0");
 				return m_inline_subtree;
 			}
 			else
@@ -543,7 +585,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(subtree_index == 0);
+				JOBLET_ASSERT(subtree_index == 0, "single_subtree tree has only subtree 0");
 				return m_inline_subtree;
 			}
 			else
@@ -557,7 +599,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(context.m_subtree_index == 0);
+				JOBLET_ASSERT(context.m_subtree_index == 0, "single_subtree tree has only subtree 0");
 				return 0;
 			}
 			else
@@ -951,7 +993,7 @@ namespace joblet
 
 		JOBLET_NO_UNIQUE_ADDRESS std::conditional_t<k_multi_domain, domain_tables_t, no_root_member_t<5>> m_domain_tables = {};
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Monotonic non-zero ID set on construction and cleared on destruction to catch stale contexts.
 		uint64_t m_generation = 0;
 #endif
@@ -959,14 +1001,14 @@ namespace joblet
 		// Round-robin counter for thread context registration.
 		alignas(k_false_sharing_size) std::atomic<uint32_t> m_num_registered_threads{0};
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Count of bound thread contexts not yet flushed; asserted 0 in ~joblet_tree_t().
 		std::atomic<uint32_t> m_num_unflushed_contexts{0};
 #endif
 
 		// Contexts read m_num_subtrees, m_num_registered_threads, and debug generation counters directly.
 		friend class joblet_thread_context_t<num_priorities, settings_t>;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		friend class joblet_boost_context_t<num_priorities, settings_t>;
 #endif
 	};

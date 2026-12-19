@@ -269,7 +269,7 @@ namespace joblet
 	JOBLET_IMPL_INLINE JOBLET_FORCE_NOINLINE joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::try_remove_from_root(thread_context_t& context, uint32_t start_priority, uint64_t start_root_mask)
 		requires (!joblet_impl::k_is_single_subtree<settings_t>)
 	{
-		assert(start_priority < k_num_priorities);
+		JOBLET_ASSERT(start_priority < k_num_priorities, "start_priority out of range");
 
 		if constexpr (k_multi_domain)
 		{
@@ -692,11 +692,11 @@ namespace joblet
 		}
 		else
 		{
-			assert(context.m_tree == this && "the context is not bound to this tree");
+			JOBLET_ASSERT(context.m_tree == this, "the context is not bound to this tree");
 		}
 
-#if !defined(NDEBUG)
-		assert(context.m_tree_generation == m_generation && "the context was bound to a destroyed tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(context.m_tree_generation == m_generation, "the context was bound to a destroyed tree");
 
 		if (!context.m_is_unflushed)
 		{
@@ -715,7 +715,7 @@ namespace joblet
 
 		const uint32_t subtree_index = subtree_index_of(context);
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		// Descend by our own subtree index to keep cache locality.
 		// try_remove_from_subtree hands over to the root scan directly if higher-priority work
@@ -724,9 +724,96 @@ namespace joblet
 	}
 
 	template<uint32_t num_priorities, class settings_t>
+	inline bool joblet_tree_t<num_priorities, settings_t>::contains(uint32_t priority_mask) const
+	{
+		uint32_t remaining = priority_mask & k_all_priorities_mask;
+
+		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
+		// synchronizes on its own.
+		if constexpr (k_single_subtree)
+		{
+			const subtree_t& subtree = get_subtree(0);
+
+			while (remaining != 0)
+			{
+				const uint32_t priority = uint32_t(std::countr_zero(remaining));
+				remaining &= remaining - 1;
+
+				if (subtree.pending_work_mask[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+
+				if (subtree.num_spilled_by_priority[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+			}
+
+			return false;
+		}
+		else
+		{
+			while (remaining != 0)
+			{
+				const uint32_t priority = uint32_t(std::countr_zero(remaining));
+				remaining &= remaining - 1;
+
+				if (m_pending_work_mask[priority].mask.load(std::memory_order_relaxed) != 0)
+					return true;
+
+				// Check spilled masks too because spilled joblets set no work mask bit
+				if (m_spilled_subtree_mask_by_priority[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+			}
+
+			return false;
+		}
+	}
+
+	template<uint32_t num_priorities, class settings_t>
+	inline bool joblet_tree_t<num_priorities, settings_t>::empty() const
+	{
+		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
+		// synchronizes on its own. Check pending work masks first so a non-empty tree exits
+		// without touching the spilled line; then combine all spilled masks with one branch.
+		if constexpr (k_single_subtree)
+		{
+			const subtree_t& subtree = get_subtree(0);
+
+			JOBLET_FORCE_UNROLL(k_max_priorities)
+			for (uint32_t priority = 0; priority < k_num_priorities; ++priority)
+			{
+				if (subtree.pending_work_mask[priority].load(std::memory_order_relaxed) != 0)
+					return false;
+			}
+
+			uint32_t spilled = 0;
+			JOBLET_FORCE_UNROLL(k_max_priorities)
+			for (uint32_t priority = 0; priority < k_num_priorities; ++priority)
+				spilled |= subtree.num_spilled_by_priority[priority].load(std::memory_order_relaxed);
+
+			return spilled == 0;
+		}
+		else
+		{
+			JOBLET_FORCE_UNROLL(k_max_priorities)
+			for (uint32_t priority = 0; priority < k_num_priorities; ++priority)
+			{
+				if (m_pending_work_mask[priority].mask.load(std::memory_order_relaxed) != 0)
+					return false;
+			}
+
+			// All per-priority spilled masks share one cache line, so OR them before one branch.
+			uint64_t spilled = 0;
+			JOBLET_FORCE_UNROLL(k_max_priorities)
+			for (uint32_t priority = 0; priority < k_num_priorities; ++priority)
+				spilled |= m_spilled_subtree_mask_by_priority[priority].load(std::memory_order_relaxed);
+
+			return spilled == 0;
+		}
+	}
+
+	template<uint32_t num_priorities, class settings_t>
 	inline bool joblet_tree_t<num_priorities, settings_t>::contains_below(uint32_t priority) const
 	{
-		assert(priority < k_num_priorities);
+		JOBLET_ASSERT(priority <= k_num_priorities, "priority out of range");
 
 		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
 		// synchronizes on its own.

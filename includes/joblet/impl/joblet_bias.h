@@ -24,8 +24,9 @@
 // SOFTWARE.
 ////////////////////////////////////////////////////////////////////////////////
 
+#include "joblet/impl/joblet_error.h"
+
 #include <bit>
-#include <cassert>
 #include <cstdint>
 
 // Internal descent bias layout and bit-scan helpers.
@@ -101,7 +102,7 @@ namespace joblet
 		// Callers compute this mask once per descent so they do not repeat the shift at each level.
 		inline uint64_t lane_and_above_mask(uint32_t lane)
 		{
-			assert(lane < 64);
+			JOBLET_ASSERT(lane < 64, "lane out of range");
 
 			return ~0ULL << lane;
 		}
@@ -117,7 +118,7 @@ namespace joblet
 		inline uint64_t scan_bit_from(uint64_t mask, uint64_t at_or_above_lane_mask)
 		{
 			// Callers check for an empty mask before they call this function
-			assert(mask != 0);
+			JOBLET_ASSERT(mask != 0, "mask must not be zero");
 
 			const uint64_t at_or_above = mask & at_or_above_lane_mask;
 
@@ -136,7 +137,7 @@ namespace joblet
 		inline uint64_t scan_bits_from(uint64_t mask, uint64_t at_or_above_lane_mask, uint32_t num_wanted)
 		{
 			// Callers check for an empty mask before they call this function
-			assert(mask != 0);
+			JOBLET_ASSERT(mask != 0, "mask must not be zero");
 
 			// Scan bits at or above the lane first, then bits below it (same order as scan_bit_from)
 			uint64_t candidates = mask & at_or_above_lane_mask;

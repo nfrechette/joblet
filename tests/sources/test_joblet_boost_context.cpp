@@ -105,8 +105,8 @@ TEST_CASE("tree refuses a boost context that is not bound to it", "[joblet_boost
 	thread_context.flush();
 }
 
-#if !defined(NDEBUG) && JOBLET_TEST_CAN_FORK
-TEST_CASE("debug build asserts on boost context generation mismatch at reused tree address", "[joblet_boost_context][unit]")
+#if defined(JOBLET_HAS_ASSERT_CHECKS) && JOBLET_TEST_CAN_FORK
+TEST_CASE("assert checks catch boost context generation mismatch at reused tree address", "[joblet_boost_context][unit]")
 {
 	// A new tree at the same address gets a new generation ID, so debug builds trap the stale context.
 	tree_buffer_t buffer(tree_t::calculate_size(1));

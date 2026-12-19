@@ -269,7 +269,7 @@ namespace joblet
 		static constexpr bool k_has_domains = joblet_impl::k_is_multi_domain<settings_t>;
 		JOBLET_NO_UNIQUE_ADDRESS joblet_impl::optional_member_t<k_has_domains, uint32_t, ~0U> m_lane_domain_cache;
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Generation ID of m_tree, or 0 when m_tree is nullptr.
 		// Detects a new tree built at the address of a destroyed tree.
 		uint64_t m_tree_generation = 0;

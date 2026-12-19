@@ -140,7 +140,7 @@ Extends `render_thread_and_workers`: each frame job adds a follow-up job, and wo
 Replaces the external event count in `event_count_workers` with `k_idle_wake = true`.
 
 * Both `add` overloads return `[[nodiscard]] joblet_idle_mask_t`, with one bit per idle subtree. On x86, the atomic publish inside `add` already acts as a full barrier, so `add` pays a load and no extra fence (which removes the ~7ns event-count fence on Zen+).
-* Each subtree owns a padded sleep slot with a token count. Workers call `announce_idle`, retry `try_remove`, and then call `cancel_idle` (if they found work) or wait on their slot and call `cancel_idle` after wakeup.
+* Each subtree owns a padded sleep slot with a token count. Workers call `announce_idle`, retry `try_remove`, check `contains()` read-only, and then call `cancel_idle` (if work was found) or wait on their slot and call `cancel_idle` after wakeup.
 * Adders pass non-zero masks to `claim_idle_worker(mask, preferred_mask)` and deposit a wake token on each claimed slot. `preferred_mask` prioritizes nearby subtrees before fallback to any idle subtree.
 * A worker that blocks on an external wait must hand its subtree to another worker first. A heartbeat thread that calls `boost_n` checks `get_idle_mask()` after it raises work.
 

@@ -699,8 +699,8 @@ TEST_CASE("context re-registers after its tree is destroyed without returning st
 	tree_t::destroy(tree);
 }
 
-#if !defined(NDEBUG) && JOBLET_TEST_CAN_FORK
-TEST_CASE("debug build asserts on context generation mismatch at reused tree address", "[joblet_thread_context][unit]")
+#if defined(JOBLET_HAS_ASSERT_CHECKS) && JOBLET_TEST_CAN_FORK
+TEST_CASE("assert checks catch context generation mismatch at reused tree address", "[joblet_thread_context][unit]")
 {
 	// A new tree at the same address and size passes pointer and subtree bounds checks.
 	// In debug builds, the monotonic tree generation ID catches the stale context on every operation.
@@ -728,7 +728,7 @@ TEST_CASE("debug build asserts on context generation mismatch at reused tree add
 	tree_t::destroy(tree);
 }
 
-TEST_CASE("debug build asserts when tree is destroyed with unflushed contexts", "[joblet_thread_context][unit]")
+TEST_CASE("assert checks catch tree destruction with unflushed contexts", "[joblet_thread_context][unit]")
 {
 	// Case 1: context holds cached free entries and does not flush before tree destruction.
 	CHECK(terminates_with_trap([]()
