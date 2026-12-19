@@ -39,11 +39,11 @@ namespace joblet
 		}
 		else
 		{
-			assert(context.m_tree == this && "the context is not bound to this tree");
+			JOBLET_ASSERT(context.m_tree == this, "the context is not bound to this tree");
 		}
 
-#if !defined(NDEBUG)
-		assert(context.m_tree_generation == m_generation && "the context was bound to a destroyed tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(context.m_tree_generation == m_generation, "the context was bound to a destroyed tree");
 
 		if (!context.m_is_unflushed)
 		{
@@ -131,7 +131,7 @@ namespace joblet
 	{
 		const uint32_t subtree_index = subtree_index_of(context);
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		subtree_t& subtree = get_subtree(subtree_index);
 
@@ -214,7 +214,7 @@ namespace joblet
 		const uint32_t priority_mask = packed_priority_mask & k_all_priorities_mask;
 		const uint32_t subtree_index = context.m_subtree_index;
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		// Cache m_subtrees locally across drain calls
 		subtree_t* subtrees = m_subtrees;
@@ -239,7 +239,7 @@ namespace joblet
 		// Reload masks at the resume priority because they may have changed since the leaf search
 		if (priority < k_num_priorities)
 		{
-			assert((priority_mask & (1U << priority)) != 0);
+			JOBLET_ASSERT((priority_mask & (1U << priority)) != 0, "priority is not set in priority_mask");
 
 			remaining_priority_mask = priority_mask & ~((2U << priority) - 1);
 

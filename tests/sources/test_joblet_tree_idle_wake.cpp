@@ -1104,8 +1104,8 @@ TEST_CASE("boost_n with get_idle_mask strands no work under workers parked on th
 	CHECK(total_boosted > 0);
 }
 
-#if !defined(NDEBUG) && JOBLET_TEST_CAN_FORK
-TEST_CASE("debug build asserts on idle wake context generation mismatch", "[joblet_tree][unit]")
+#if defined(JOBLET_HAS_ASSERT_CHECKS) && JOBLET_TEST_CAN_FORK
+TEST_CASE("assert checks catch idle wake context generation mismatch", "[joblet_tree][unit]")
 {
 	tree_buffer_t buffer(idle_tree_t::calculate_size(1));
 	idle_tree_t* tree = idle_tree_t::make(buffer.data(), buffer.size(), 1);

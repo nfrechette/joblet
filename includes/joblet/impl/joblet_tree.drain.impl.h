@@ -76,8 +76,8 @@ namespace joblet
 		// Unpack target and do not load subtree early on Win64; see docs/details/descent_and_tail_calls.md
 		JOBLET_IMPL_DESCENT_TARGET_UNPACK;
 
-		assert(subtree_pending_work_mask != 0);
-		assert(&JOBLET_IMPL_DESCENT_TARGET_SUBTREE == m_subtrees + subtree_index);
+		JOBLET_ASSERT(subtree_pending_work_mask != 0, "subtree_pending_work_mask must not be zero");
+		JOBLET_ASSERT(&JOBLET_IMPL_DESCENT_TARGET_SUBTREE == m_subtrees + subtree_index, "target subtree pointer mismatch");
 
 		using bias_t = joblet_impl::bias_layout_t<k_num_leaf_nodes_per_subtree, k_num_joblets_per_leaf_node, k_max_subtrees>;
 
@@ -97,7 +97,7 @@ namespace joblet
 		const uint64_t leaf_node_bit_within_subtree = joblet_impl::scan_bit_from(subtree_pending_work_mask, leaf_lane_mask);
 		const uint32_t leaf_node_index = uint32_t(std::countr_zero(leaf_node_bit_within_subtree)) + (subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree);
 
-		assert(leaf_node_index < m_num_leaf_nodes);
+		JOBLET_ASSERT(leaf_node_index < m_num_leaf_nodes, "leaf_node_index out of range");
 
 		leaf_t* leaf_node = m_leaf_nodes + leaf_node_index;
 
@@ -176,8 +176,8 @@ namespace joblet
 	{
 		JOBLET_IMPL_DESCENT_TARGET_UNPACK_SUBTREE;
 
-		assert(subtree_pending_work_mask != 0);
-		assert(&subtree == m_subtrees + subtree_index);
+		JOBLET_ASSERT(subtree_pending_work_mask != 0, "subtree_pending_work_mask must not be zero");
+		JOBLET_ASSERT(&subtree == m_subtrees + subtree_index, "subtree pointer mismatch");
 
 		const uint32_t leaf_node_index_start = subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree;
 
@@ -197,7 +197,7 @@ namespace joblet
 			const uint64_t leaf_node_bit_within_subtree = joblet_impl::scan_bit_from(subtree_pending_work_mask, leaf_lane_mask);
 			const uint32_t leaf_node_index = uint32_t(std::countr_zero(leaf_node_bit_within_subtree)) + leaf_node_index_start;
 
-			assert(leaf_node_index < m_num_leaf_nodes);
+			JOBLET_ASSERT(leaf_node_index < m_num_leaf_nodes, "leaf_node_index out of range");
 
 			leaf_t& leaf_node = m_leaf_nodes[leaf_node_index];
 
@@ -228,8 +228,8 @@ namespace joblet
 	JOBLET_FORCE_INLINE joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::finish_removal(thread_context_t& context, subtree_t& subtree, uint32_t priority, leaf_t& leaf_node, uint32_t entry_index, bool leaf_is_empty, uint32_t leaf_lane_step_mask)
 		requires (settings_t::k_split_drain)
 	{
-		assert(entry_index < m_num_joblets);
-		assert(&leaf_node == &m_leaf_nodes[entry_index / joblet_tree_t::k_num_joblets_per_leaf_node]);
+		JOBLET_ASSERT(entry_index < m_num_joblets, "entry_index out of range");
+		JOBLET_ASSERT(&leaf_node == &m_leaf_nodes[entry_index / joblet_tree_t::k_num_joblets_per_leaf_node], "leaf_node pointer mismatch");
 
 		bool must_clear_work_masks = leaf_is_empty;
 
@@ -267,7 +267,7 @@ namespace joblet
 
 		joblet_handle_t joblet = m_joblets[entry_index];
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Clear debug ownership state so the caller can add this joblet again
 		address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
 #endif
@@ -344,12 +344,12 @@ namespace joblet
 
 		leaf_t& leaf_node = m_leaf_nodes[leaf_node_index];
 
-		assert(entry_index < m_num_joblets);
+		JOBLET_ASSERT(entry_index < m_num_joblets, "entry_index out of range");
 
 		// Read the joblet before try_give_entry_to_spilled_joblet or release_entry_run can overwrite the slot
 		joblet_handle_t joblet = m_joblets[entry_index];
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Clear debug ownership state so the caller can add this joblet again
 		address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
 #endif
@@ -411,8 +411,8 @@ namespace joblet
 	{
 		JOBLET_IMPL_DESCENT_TARGET_UNPACK_SUBTREE;
 
-		assert(subtree_pending_work_mask != 0);
-		assert(&subtree == m_subtrees + subtree_index);
+		JOBLET_ASSERT(subtree_pending_work_mask != 0, "subtree_pending_work_mask must not be zero");
+		JOBLET_ASSERT(&subtree == m_subtrees + subtree_index, "subtree pointer mismatch");
 
 		const uint32_t joblet_index_start = subtree_index * joblet_tree_t::k_num_joblets_per_subtree;
 		const uint32_t leaf_node_index_start = subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree;
@@ -445,8 +445,8 @@ namespace joblet
 			const uint32_t leaf_node_index_within_subtree = std::countr_zero(leaf_node_bit_within_subtree);
 			const uint32_t leaf_node_index = leaf_node_index_within_subtree + leaf_node_index_start;
 
-			assert(leaf_node_index_within_subtree < joblet_tree_t::k_num_leaf_nodes_per_subtree);
-			assert(leaf_node_index < m_num_leaf_nodes);
+			JOBLET_ASSERT(leaf_node_index_within_subtree < joblet_tree_t::k_num_leaf_nodes_per_subtree, "leaf_node_index_within_subtree out of range");
+			JOBLET_ASSERT(leaf_node_index < m_num_leaf_nodes, "leaf_node_index out of range");
 
 			leaf_node = m_leaf_nodes + leaf_node_index;
 
@@ -459,9 +459,9 @@ namespace joblet
 				const uint32_t joblet_index_within_subtree = joblet_index_within_leaf + joblet_index_within_subtree_start;
 				const uint32_t joblet_index = joblet_index_within_subtree + joblet_index_start;
 
-				assert(joblet_index_within_leaf < joblet_tree_t::k_num_joblets_per_leaf_node);
-				assert(joblet_index_within_subtree < joblet_tree_t::k_num_joblets_per_subtree);
-				assert(joblet_index < m_num_joblets);
+				JOBLET_ASSERT(joblet_index_within_leaf < joblet_tree_t::k_num_joblets_per_leaf_node, "joblet_index_within_leaf out of range");
+				JOBLET_ASSERT(joblet_index_within_subtree < joblet_tree_t::k_num_joblets_per_subtree, "joblet_index_within_subtree out of range");
+				JOBLET_ASSERT(joblet_index < m_num_joblets, "joblet_index out of range");
 
 				// Clear one bit with acquire; see docs/details/reservation_memory_order.md
 				const uint64_t old_leaf_pending_work_mask = leaf_node->pending_work_mask[priority].fetch_and(
@@ -518,7 +518,7 @@ namespace joblet
 
 		joblet_handle_t joblet = m_joblets[entry_index];
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Clear debug ownership state so the caller can add this joblet again
 		address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
 #endif
@@ -602,10 +602,10 @@ namespace joblet
 	JOBLET_IMPL_INLINE JOBLET_FORCE_NOINLINE joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::try_bulk_steal_from_subtree(thread_context_t& context, uint32_t victim_subtree_index, uint32_t priority, uint64_t subtree_pending_work_mask)
 		requires (!joblet_impl::k_is_single_subtree<settings_t>)
 	{
-		assert(priority < k_num_priorities);
-		assert(subtree_pending_work_mask != 0);
-		assert(victim_subtree_index < m_num_subtrees);
-		assert(victim_subtree_index != context.m_subtree_index && "a bulk steal moves a run between two subtrees");
+		JOBLET_ASSERT(priority < k_num_priorities, "priority out of range");
+		JOBLET_ASSERT(subtree_pending_work_mask != 0, "subtree_pending_work_mask must not be zero");
+		JOBLET_ASSERT(victim_subtree_index < m_num_subtrees, "victim_subtree_index out of range");
+		JOBLET_ASSERT(victim_subtree_index != context.m_subtree_index, "a bulk steal moves a run between two subtrees");
 
 		using bias_t = joblet_impl::bias_layout_t<k_num_leaf_nodes_per_subtree, k_num_joblets_per_leaf_node, k_max_subtrees>;
 
@@ -615,7 +615,7 @@ namespace joblet
 		const uint32_t leaf_node_index_within_subtree = uint32_t(std::countr_zero(leaf_node_bit_within_subtree));
 		const uint32_t leaf_node_index = leaf_node_index_within_subtree + (victim_subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree);
 
-		assert(leaf_node_index < m_num_leaf_nodes);
+		JOBLET_ASSERT(leaf_node_index < m_num_leaf_nodes, "leaf_node_index out of range");
 
 		leaf_t& leaf_node = m_leaf_nodes[leaf_node_index];
 
@@ -679,7 +679,7 @@ namespace joblet
 			released_mask &= ~leftover_mask;
 		}
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Clear debug ownership only on the returned joblet; migrated joblets stay owned by the tree
 		address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
 #endif
@@ -717,8 +717,8 @@ namespace joblet
 		const uint32_t leaf_node_index_start = subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree;
 		const uint32_t hint_leaf_node_index = leaf_node_index_start + leaf_lane;
 
-		assert(leaf_lane < joblet_tree_t::k_num_leaf_nodes_per_subtree);
-		assert(hint_leaf_node_index < m_num_leaf_nodes);
+		JOBLET_ASSERT(leaf_lane < joblet_tree_t::k_num_leaf_nodes_per_subtree, "leaf_lane out of range");
+		JOBLET_ASSERT(hint_leaf_node_index < m_num_leaf_nodes, "hint_leaf_node_index out of range");
 
 		uint32_t num_seated = 0;
 

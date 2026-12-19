@@ -202,7 +202,7 @@ namespace joblet
 	{
 		const uint32_t old_count = subtree.num_spilled_by_priority[priority].fetch_sub(num_joblets, std::memory_order_relaxed);
 
-		assert(old_count >= num_joblets && "a subtree's spill count went below zero");
+		JOBLET_ASSERT(old_count >= num_joblets, "a subtree's spill count went below zero");
 		(void)old_count;
 	}
 
@@ -334,7 +334,7 @@ namespace joblet
 		const uintptr_t taken = spill_head.exchange(0, std::memory_order_acquire);
 
 		// Under spill_claim only producer CASes write non-zero to spill_head, so taken cannot be 0
-		assert(taken != 0 && "a spill head that held a joblet cannot go empty under the claim");
+		JOBLET_ASSERT(taken != 0, "a spill head that held a joblet cannot go empty under the claim");
 
 		// Reverse the LIFO batch into FIFO order; relaxed accesses are ordered by the acquire
 		// exchange above and published by the claim's release store.
@@ -356,7 +356,7 @@ namespace joblet
 		// The newest joblet in the batch becomes the new drain tail
 		const uintptr_t batch_tail = taken;
 
-		assert((subtree.spill_drain_head[priority] == 0) == (subtree.spill_drain_tail[priority] == 0));
+		JOBLET_ASSERT((subtree.spill_drain_head[priority] == 0) == (subtree.spill_drain_tail[priority] == 0), "spill drain head and tail must match emptiness");
 
 		if (subtree.spill_drain_tail[priority] != 0)
 		{
@@ -381,7 +381,7 @@ namespace joblet
 	template<uint32_t num_priorities, class settings_t>
 	JOBLET_FORCE_INLINE joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::pop_claimed_spilled_joblet(subtree_t& subtree, uint32_t subtree_index, uint32_t priority, uint32_t& out_priority)
 	{
-		assert((subtree.spill_drain_head[priority] == 0) == (subtree.spill_drain_tail[priority] == 0));
+		JOBLET_ASSERT((subtree.spill_drain_head[priority] == 0) == (subtree.spill_drain_tail[priority] == 0), "spill drain head and tail must match emptiness");
 
 		// Drain any pending stack batch when the FIFO list is empty
 		if (subtree.spill_drain_head[priority] == 0)
@@ -511,7 +511,7 @@ namespace joblet
 	template<uint32_t num_priorities, class settings_t>
 	JOBLET_IMPL_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet)
 	{
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		subtree_t& subtree = get_subtree(subtree_index);
 		const uint32_t leaf_node_index_start = subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree;
@@ -526,7 +526,7 @@ namespace joblet
 			const uint32_t leaf_node_index_within_subtree = std::countr_zero(leaf_node_bit_within_subtree);
 			const uint32_t leaf_node_index = leaf_node_index_within_subtree + leaf_node_index_start;
 
-			assert(leaf_node_index < m_num_leaf_nodes);
+			JOBLET_ASSERT(leaf_node_index < m_num_leaf_nodes, "leaf_node_index out of range");
 
 			leaf_t& leaf_node = m_leaf_nodes[leaf_node_index];
 			uint64_t leaf_pending_work_mask = leaf_node.pending_work_mask[priority].load(std::memory_order_acquire);
@@ -539,7 +539,7 @@ namespace joblet
 					+ leaf_node_index_within_subtree * joblet_tree_t::k_num_joblets_per_leaf_node
 					+ joblet_index_within_leaf;
 
-				assert(joblet_index < m_num_joblets);
+				JOBLET_ASSERT(joblet_index < m_num_joblets, "joblet_index out of range");
 
 				// Reserve one bit with acquire; see docs/details/reservation_memory_order.md
 				const uint64_t old_leaf_pending_work_mask = leaf_node.pending_work_mask[priority].fetch_and(
@@ -583,7 +583,7 @@ namespace joblet
 			if (joblet_index == joblet_impl::k_invalid_entry_index)
 				continue;
 
-			assert(evicted_joblet != nullptr);
+			JOBLET_ASSERT(evicted_joblet != nullptr, "evicted_joblet must not be null");
 
 			// Spill the displaced joblet before we overwrite and publish its slot
 			spill_joblet(arg_of(evicted_joblet), evicted_priority, subtree_index);
@@ -632,7 +632,7 @@ namespace joblet
 		uint32_t spilled_priority = 0;
 		joblet_handle_t joblet = try_pop_spilled_joblet_anywhere(subtree_index, spilled_priority);
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Clear debug ownership after the pop unlinked this joblet from the drain list
 		if (joblet != nullptr)
 			address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
@@ -716,7 +716,7 @@ namespace joblet
 			}
 		}
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		if (joblet != nullptr)
 			address_of(joblet)->m_state.store(joblet_t::k_joblet_not_added, std::memory_order_release);
 #endif

@@ -113,7 +113,7 @@ namespace joblet
 		// Without this turn, steady resident work can keep spilled joblets from every boost.
 		uint32_t m_num_boosts_since_spilled_first[num_priorities] = {};
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Generation ID of m_tree, or 0 when m_tree is nullptr.
 		// boost_n checks this ID to detect a new tree built at the address of an old tree.
 		uint64_t m_tree_generation = 0;

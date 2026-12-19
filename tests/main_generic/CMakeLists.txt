@@ -52,6 +52,7 @@ if(MSVC)
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE joblet)
+target_compile_definitions(${PROJECT_NAME} PRIVATE JOBLET_ON_ASSERT_ABORT)
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
 
@@ -71,7 +72,7 @@ function(add_joblet_test_variant _variant_name)
 	# executable holds one such type.
 	target_link_libraries(${_variant_target} PRIVATE joblet)
 
-	target_compile_definitions(${_variant_target} PRIVATE ${ARGN})
+	target_compile_definitions(${_variant_target} PRIVATE JOBLET_ON_ASSERT_ABORT ${ARGN})
 
 	setup_default_compiler_flags(${_variant_target})
 

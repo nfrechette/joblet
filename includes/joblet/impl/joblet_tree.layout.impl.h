@@ -31,7 +31,6 @@
 
 #include <atomic>
 #include <bit>
-#include <cassert>
 #include <cstdlib>	// abort in invalid_context_trap
 #include <cstring>	// memset
 #include <new>	// aligned operator new and placement new in make
@@ -82,7 +81,7 @@ namespace joblet
 		// and num_bits is a compile-time constant so this unrolls into a short blsr chain.
 		JOBLET_FORCE_INLINE bool has_at_least_bits(uint64_t mask, uint32_t num_bits)
 		{
-			assert(num_bits != 0);
+			JOBLET_ASSERT(num_bits != 0, "num_bits must not be zero");
 
 			for (uint32_t index = 1; index < num_bits; ++index)
 				mask &= mask - 1;
@@ -96,7 +95,7 @@ namespace joblet
 		{
 			const uint64_t old_word = word.fetch_add(owned_bits, order);
 
-			assert((old_word & owned_bits) == 0 && "a bit the caller owns cannot already be set");
+			JOBLET_ASSERT((old_word & owned_bits) == 0, "a bit the caller owns cannot already be set");
 
 			return old_word;
 		}
@@ -139,7 +138,7 @@ namespace joblet
 #endif
 		return_t invalid_context_trap()
 		{
-			assert(false && "the context is not bound to this tree");
+			JOBLET_ASSERT(false, "the context is not bound to this tree");
 #if defined(__GNUC__) || defined(__clang__)
 			__builtin_trap();
 #else
@@ -147,7 +146,7 @@ namespace joblet
 #endif
 		}
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Returns a monotonic non-zero generation ID for each joblet_tree_t instance.
 		// Inline so every translation unit and every tree instantiation shares one counter.
 		inline uint64_t next_tree_generation()
@@ -428,7 +427,7 @@ namespace joblet
 	JOBLET_FORCE_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::domain_of(uint32_t subtree_index) const
 		requires (joblet_impl::k_is_multi_domain<settings_t>)
 	{
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		return m_domain_tables.subtree_domain_map[subtree_index] >> k_domain_map_shift;
 	}
@@ -437,7 +436,7 @@ namespace joblet
 	JOBLET_FORCE_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::local_of(uint32_t subtree_index) const
 		requires (joblet_impl::k_is_multi_domain<settings_t>)
 	{
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		return m_domain_tables.subtree_domain_map[subtree_index] & k_domain_local_mask;
 	}
@@ -446,7 +445,7 @@ namespace joblet
 	JOBLET_FORCE_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::first_subtree_of(uint32_t domain_index) const
 		requires (joblet_impl::k_is_multi_domain<settings_t>)
 	{
-		assert(domain_index < m_domain_tables.num_domains);
+		JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
 
 		return m_domain_tables.domain_first_subtree[domain_index];
 	}
@@ -455,7 +454,7 @@ namespace joblet
 	JOBLET_FORCE_INLINE joblet_domain_t<num_priorities>& joblet_tree_t<num_priorities, settings_t>::get_domain(uint32_t domain_index) const
 		requires (joblet_impl::k_is_multi_domain<settings_t>)
 	{
-		assert(domain_index < m_domain_tables.num_domains);
+		JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
 
 		// Domain nodes sit at a power-of-2 stride so get_domain uses a shift; see calculate_domain_stride
 		constexpr uint32_t stride_shift = uint32_t(std::countr_zero(calculate_domain_stride()));
@@ -551,9 +550,9 @@ namespace joblet
 		static_assert(sizeof(domain_t) == (num_priorities + 3) * k_false_sharing_size,
 			"each work mask of a domain takes a line, and the spilled masks, the free mask and the idle mask take one line each");
 
-		assert((reinterpret_cast<uintptr_t>(payload) % k_buffer_alignment) == 0);
+		JOBLET_ASSERT((reinterpret_cast<uintptr_t>(payload) % k_buffer_alignment) == 0, "payload must be aligned to k_buffer_alignment");
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		m_generation = joblet_impl::next_tree_generation();
 #endif
 
@@ -689,10 +688,10 @@ namespace joblet
 			if constexpr (k_single_subtree)
 				num_subtrees = clamp_num_subtrees(num_subtrees);
 
-			assert(num_subtrees <= joblet_tree_t::k_max_subtrees);
-			assert((reinterpret_cast<uintptr_t>(payload) % k_buffer_alignment) == 0);
+			JOBLET_ASSERT(num_subtrees <= joblet_tree_t::k_max_subtrees, "num_subtrees exceeds k_max_subtrees");
+			JOBLET_ASSERT((reinterpret_cast<uintptr_t>(payload) % k_buffer_alignment) == 0, "payload must be aligned to k_buffer_alignment");
 
-	#if !defined(NDEBUG)
+	#if defined(JOBLET_HAS_ASSERT_CHECKS)
 			m_generation = joblet_impl::next_tree_generation();
 	#endif
 
@@ -746,9 +745,9 @@ namespace joblet
 	template<uint32_t num_priorities, class settings_t>
 	JOBLET_IMPL_INLINE joblet_tree_t<num_priorities, settings_t>::~joblet_tree_t()
 	{
-#if !defined(NDEBUG)
-		assert(m_num_unflushed_contexts.load(std::memory_order_relaxed) == 0
-			&& "a registered context was not flushed or destroyed before the tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(m_num_unflushed_contexts.load(std::memory_order_relaxed) == 0,
+			"a registered context was not flushed or destroyed before the tree");
 		m_generation = 0;
 #endif
 
@@ -757,7 +756,7 @@ namespace joblet
 
 		// Check leaf work masks instead of parent masks: deferred clears may leave parent bits set
 		// over empty leaves, while a leaf bit is set only when a joblet occupies its entry.
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		for (uint32_t leaf_node_index = 0; leaf_node_index < m_num_leaf_nodes; ++leaf_node_index)
 		{
 			uint64_t leaf_pending_work_mask = 0;
@@ -765,7 +764,7 @@ namespace joblet
 			for (uint32_t priority = 0; priority < k_num_priorities; ++priority)
 				leaf_pending_work_mask |= m_leaf_nodes[leaf_node_index].pending_work_mask[priority].load(std::memory_order_relaxed);
 
-			assert(leaf_pending_work_mask == 0 && "a joblet is still in the tree, remove it before the tree is destroyed");
+			JOBLET_ASSERT(leaf_pending_work_mask == 0, "a joblet is still in the tree, remove it before the tree is destroyed");
 		}
 #endif
 
@@ -775,23 +774,23 @@ namespace joblet
 		{
 			for (uint32_t subtree_index = 0; subtree_index < m_num_subtrees; ++subtree_index)
 			{
-				assert(m_subtrees[subtree_index].num_spilled_by_priority[priority].load(std::memory_order_relaxed) == 0);
-				assert(m_subtrees[subtree_index].spill_head[priority].load(std::memory_order_relaxed) == 0);
-				assert(m_subtrees[subtree_index].spill_drain_head[priority] == 0);
-				assert(m_subtrees[subtree_index].spill_drain_tail[priority] == 0);
+				JOBLET_ASSERT(m_subtrees[subtree_index].num_spilled_by_priority[priority].load(std::memory_order_relaxed) == 0, "spilled joblets remain at tree destruction");
+				JOBLET_ASSERT(m_subtrees[subtree_index].spill_head[priority].load(std::memory_order_relaxed) == 0, "spill_head is not empty at tree destruction");
+				JOBLET_ASSERT(m_subtrees[subtree_index].spill_drain_head[priority] == 0, "spill_drain_head is not empty at tree destruction");
+				JOBLET_ASSERT(m_subtrees[subtree_index].spill_drain_tail[priority] == 0, "spill_drain_tail is not empty at tree destruction");
 			}
 		}
 
 		// Verify every entry was returned to its free mask (catches leaked entries and unflushed contexts)
 		for (uint32_t subtree_index = 0; subtree_index < m_num_subtrees; ++subtree_index)
 		{
-			assert(m_subtrees[subtree_index].free_leaf_mask.load(std::memory_order_relaxed) == k_all_leaves_mask
-				&& "a registered context still holds free entries, flush it before the tree is destroyed");
+			JOBLET_ASSERT(m_subtrees[subtree_index].free_leaf_mask.load(std::memory_order_relaxed) == k_all_leaves_mask,
+				"a registered context still holds free entries, flush it before the tree is destroyed");
 
 			// Keep the index expression inside assert so release builds have no unused variable
 			for (uint32_t leaf_node_index_within_subtree = 0; leaf_node_index_within_subtree < joblet_tree_t::k_num_leaf_nodes_per_subtree; ++leaf_node_index_within_subtree)
-				assert(m_leaf_nodes[(subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree) + leaf_node_index_within_subtree].free_joblet_mask.load(std::memory_order_relaxed) == k_all_joblets_mask
-					&& "a registered context still holds free entries, flush it before the tree is destroyed");
+				JOBLET_ASSERT(m_leaf_nodes[(subtree_index * joblet_tree_t::k_num_leaf_nodes_per_subtree) + leaf_node_index_within_subtree].free_joblet_mask.load(std::memory_order_relaxed) == k_all_joblets_mask,
+					"a registered context still holds free entries, flush it before the tree is destroyed");
 		}
 
 		// Free the base pointer of the payload allocation (differs by topology)

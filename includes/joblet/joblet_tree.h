@@ -35,7 +35,6 @@
 
 #include <atomic>
 #include <bit>
-#include <cassert>
 #include <cstdint>
 #include <type_traits>
 
@@ -259,7 +258,7 @@ namespace joblet
 		uint32_t get_domain_size(uint32_t domain_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(domain_index < m_domain_tables.num_domains);
+			JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
 
 			const uint32_t end_subtree_index = domain_index + 1 < m_domain_tables.num_domains
 				? m_domain_tables.domain_first_subtree[domain_index + 1] : m_num_subtrees;
@@ -271,8 +270,8 @@ namespace joblet
 		uint32_t subtree_index_of(uint32_t domain_index, uint32_t local_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(domain_index < m_domain_tables.num_domains);
-			assert(local_index < get_domain_size(domain_index));
+			JOBLET_ASSERT(domain_index < m_domain_tables.num_domains, "domain_index out of range");
+			JOBLET_ASSERT(local_index < get_domain_size(domain_index), "local_index out of range");
 
 			return m_domain_tables.domain_first_subtree[domain_index] + local_index;
 		}
@@ -281,7 +280,7 @@ namespace joblet
 		uint32_t domain_index_of(uint32_t subtree_index) const
 			requires (joblet_impl::k_is_multi_domain<settings_t>)
 		{
-			assert(subtree_index < m_num_subtrees);
+			JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 			return domain_of(subtree_index);
 		}
@@ -530,7 +529,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(subtree_index == 0);
+				JOBLET_ASSERT(subtree_index == 0, "single_subtree tree has only subtree 0");
 				return m_inline_subtree;
 			}
 			else
@@ -543,7 +542,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(subtree_index == 0);
+				JOBLET_ASSERT(subtree_index == 0, "single_subtree tree has only subtree 0");
 				return m_inline_subtree;
 			}
 			else
@@ -557,7 +556,7 @@ namespace joblet
 		{
 			if constexpr (k_single_subtree)
 			{
-				assert(context.m_subtree_index == 0);
+				JOBLET_ASSERT(context.m_subtree_index == 0, "single_subtree tree has only subtree 0");
 				return 0;
 			}
 			else
@@ -951,7 +950,7 @@ namespace joblet
 
 		JOBLET_NO_UNIQUE_ADDRESS std::conditional_t<k_multi_domain, domain_tables_t, no_root_member_t<5>> m_domain_tables = {};
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Monotonic non-zero ID set on construction and cleared on destruction to catch stale contexts.
 		uint64_t m_generation = 0;
 #endif
@@ -959,14 +958,14 @@ namespace joblet
 		// Round-robin counter for thread context registration.
 		alignas(k_false_sharing_size) std::atomic<uint32_t> m_num_registered_threads{0};
 
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		// Count of bound thread contexts not yet flushed; asserted 0 in ~joblet_tree_t().
 		std::atomic<uint32_t> m_num_unflushed_contexts{0};
 #endif
 
 		// Contexts read m_num_subtrees, m_num_registered_threads, and debug generation counters directly.
 		friend class joblet_thread_context_t<num_priorities, settings_t>;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		friend class joblet_boost_context_t<num_priorities, settings_t>;
 #endif
 	};

@@ -232,3 +232,28 @@ using rcpc_tree_t = joblet::joblet_tree_t<4, rcpc_settings_t>;
 ```
 
 NDK r30 emits inline `ldaddal` and `ldapr` for this wrapper. Because `__ARM_FEATURE_RCPC` applies to the whole translation unit, the attribute does not define it, so the wrapper must set `k_relaxed_priority_walk = false` explicitly.
+
+## Assert behavior
+
+Joblet uses compile-time macros from `joblet/joblet_config.h` to control assert behavior. Asserts are fatal: a failed assert must terminate or unwind execution, or behavior is undefined. Every translation unit that links together must use the same assert mode because `JOBLET_HAS_ASSERT_CHECKS` adds internal verification fields to `joblet_tree_t`, `joblet_thread_context_t`, and `joblet_boost_context_t`.
+
+Four modes are available:
+
+* **Disabled (default):** Define none of the macros below. The compiler removes all assert checks and verification fields.
+* **Abort:** Define `JOBLET_ON_ASSERT_ABORT`. A failed assert prints the message to `stderr` and calls `std::abort()`.
+* **Throw:** Define `JOBLET_ON_ASSERT_THROW`. A failed assert throws `joblet::runtime_assert`, which derives from `std::runtime_error`.
+* **Custom:** Define `JOBLET_ON_ASSERT_CUSTOM` to the name of a handler function:
+
+```cpp
+void on_custom_assert_impl(const char* expression, int line, const char* file, const char* format, ...);
+#define JOBLET_ON_ASSERT_CUSTOM on_custom_assert_impl
+```
+
+You can also define both `JOBLET_ON_ASSERT_CUSTOM` and your own `JOBLET_ASSERT(expression, format, ...)` macro:
+
+```cpp
+#define JOBLET_ON_ASSERT_CUSTOM
+#define JOBLET_ASSERT(expression, format, ...) checkf(expression, ANSI_TO_TCHAR(format) __VA_OPT__(,) __VA_ARGS__)
+```
+
+If your custom handler uses a different format specifier for `const char*` arguments, override `JOBLET_ASSERT_STRING_FORMAT_SPECIFIER` before you include Joblet headers.

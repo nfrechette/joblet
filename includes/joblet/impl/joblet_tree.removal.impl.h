@@ -269,7 +269,7 @@ namespace joblet
 	JOBLET_IMPL_INLINE JOBLET_FORCE_NOINLINE joblet_impl::joblet_handle_for_t<settings_t> joblet_tree_t<num_priorities, settings_t>::try_remove_from_root(thread_context_t& context, uint32_t start_priority, uint64_t start_root_mask)
 		requires (!joblet_impl::k_is_single_subtree<settings_t>)
 	{
-		assert(start_priority < k_num_priorities);
+		JOBLET_ASSERT(start_priority < k_num_priorities, "start_priority out of range");
 
 		if constexpr (k_multi_domain)
 		{
@@ -692,11 +692,11 @@ namespace joblet
 		}
 		else
 		{
-			assert(context.m_tree == this && "the context is not bound to this tree");
+			JOBLET_ASSERT(context.m_tree == this, "the context is not bound to this tree");
 		}
 
-#if !defined(NDEBUG)
-		assert(context.m_tree_generation == m_generation && "the context was bound to a destroyed tree");
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
+		JOBLET_ASSERT(context.m_tree_generation == m_generation, "the context was bound to a destroyed tree");
 
 		if (!context.m_is_unflushed)
 		{
@@ -715,7 +715,7 @@ namespace joblet
 
 		const uint32_t subtree_index = subtree_index_of(context);
 
-		assert(subtree_index < m_num_subtrees);
+		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
 		// Descend by our own subtree index to keep cache locality.
 		// try_remove_from_subtree hands over to the root scan directly if higher-priority work
@@ -726,7 +726,7 @@ namespace joblet
 	template<uint32_t num_priorities, class settings_t>
 	inline bool joblet_tree_t<num_priorities, settings_t>::contains_below(uint32_t priority) const
 	{
-		assert(priority < k_num_priorities);
+		JOBLET_ASSERT(priority < k_num_priorities, "priority out of range");
 
 		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
 		// synchronizes on its own.

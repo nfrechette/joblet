@@ -161,9 +161,9 @@ namespace joblet
 		/// False: the check becomes a debug assert, and an invalid context causes undefined
 		/// behavior in release builds. Disable this only if callers guarantee valid bindings.
 		///
-		/// Debug builds (!NDEBUG) also verify a monotonic tree generation ID on every call and
-		/// assert in ~joblet_tree_t() that no unflushed contexts remain. Release builds pay zero
-		/// cost for those debug checks.
+		/// Builds with assert checks enabled (see joblet/joblet_config.h) also verify a monotonic
+		/// tree generation ID on every call and assert in ~joblet_tree_t() that no unflushed
+		/// contexts remain. Builds without assert checks pay zero cost for those checks.
 		static constexpr bool k_validate_context = true;
 
 		/// Sets how often boost_n scans spill lists before resident entries: one call in this many

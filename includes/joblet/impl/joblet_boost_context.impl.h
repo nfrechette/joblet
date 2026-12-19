@@ -41,7 +41,7 @@ namespace joblet
 	{
 		// Reset state first so a failed call leaves this context invalid and clears any old tree pointer
 		m_tree = nullptr;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		m_tree_generation = 0;
 #endif
 
@@ -58,7 +58,7 @@ namespace joblet
 
 		// Cursors start at 0 because a single heartbeat thread usually drives boost_n
 		m_tree = &tree;
-#if !defined(NDEBUG)
+#if defined(JOBLET_HAS_ASSERT_CHECKS)
 		m_tree_generation = tree.m_generation;
 #endif
 
