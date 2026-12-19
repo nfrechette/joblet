@@ -204,7 +204,7 @@ namespace joblet
 		///
 		/// True: an idle worker calls announce_idle, runs its final try_remove (or try_remove_final),
 		/// checks contains() read-only, and sleeps on its subtree queue only if both find no work.
-		/// Both add overloads return the idle mask read after
+		/// Both add overloads end on a full barrier after publish and return the idle mask read after
 		/// publish (usually 0). On a non-zero mask, the caller invokes claim_idle_worker to pick
 		/// one eligible subtree and wakes a sleeper there. On x86, the locked publish already acts as
 		/// a full barrier, so add pays one load instead of an external ~7ns event-count fence.

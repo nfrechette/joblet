@@ -157,6 +157,14 @@ namespace joblet
 		/// Sentinel returned by claim_idle_worker() when another thread claims every idle bit first.
 		static constexpr uint32_t k_no_idle_worker = ~0U;
 
+		/// True when every exit of add() (single and batch, including pure spill) ends on a full
+		/// memory barrier after the publish.
+		///
+		/// Event-count callers need their own seq_cst fence after add() when this constant is false
+		/// (including on x86, where the pure-spill exit ends on a release store). When true, callers
+		/// can omit that fence. See docs/details/miss_and_parking_guarantee.md.
+		static constexpr bool k_add_ends_on_full_barrier = settings_t::k_idle_wake;
+
 		static_assert(!settings_t::k_joblet_tags || alignof(joblet_t) > k_joblet_max_tag,
 			"a tag rides in the low bits of a joblet's address, so a joblet has to leave three of them clear");
 
@@ -293,10 +301,11 @@ namespace joblet
 		/// on intrusive spill lists and seats them as entries free up. Spilled joblets at equal
 		/// priority have no FIFO guarantee, but removals drain them until the lists are empty.
 		///
-		/// An unbound or foreign context traps when k_validate_context is true, and asserts in
-		/// debug (undefined behavior in release) when false.
-		/// With k_idle_wake, returns the idle mask read after publish; pass non-zero masks to
-		/// claim_idle_worker().
+		/// An unbound or foreign context traps when k_validate_context is true, and asserts when
+		/// assert checks are enabled (undefined behavior otherwise) when false.
+		/// With k_idle_wake, every exit of add() ends on a full barrier after the publish
+		/// (k_add_ends_on_full_barrier is true) and returns the idle mask read after publish; pass
+		/// non-zero masks to claim_idle_worker().
 		add_result_t add(thread_context_t& context, joblet_arg_t joblet, uint32_t priority);
 
 		/// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
@@ -329,7 +338,8 @@ namespace joblet
 			requires (settings_t::k_idle_wake);
 
 		/// Adds a batch of count joblets at priority with lower per-joblet overhead than single add().
-		/// Shares the same priority, spill, context validation, and k_idle_wake rules as single add().
+		/// Shares the same priority, spill, context validation, and k_idle_wake rules as single add()
+		/// (including the full barrier on every exit when k_idle_wake is true).
 		/// Returns 0 with k_idle_wake when count is 0.
 		add_result_t add(thread_context_t& context, const joblet_handle_t* joblets, uint32_t count, uint32_t priority);
 

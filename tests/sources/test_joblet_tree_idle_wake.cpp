@@ -835,6 +835,9 @@ TEST_CASE("claim_idle_worker keeps the preferred mask across retries", "[joblet_
 		;
 
 	// 6. eligible_mask restricts claims to a worker class, including across contention retries.
+	static_assert(!tree_t::k_add_ends_on_full_barrier);
+	static_assert(idle_tree_t::k_add_ends_on_full_barrier);
+
 	const uint64_t class_b_mask = (1ULL << 1) | (1ULL << 3);
 	tree.announce_idle(worker0);
 	tree.announce_idle(worker1);
