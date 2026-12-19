@@ -834,6 +834,31 @@ TEST_CASE("claim_idle_worker keeps the preferred mask across retries", "[joblet_
 	while (tree.try_remove(worker0) != nullptr)
 		;
 
+	// 6. eligible_mask restricts claims to a worker class, including across contention retries.
+	const uint64_t class_b_mask = (1ULL << 1) | (1ULL << 3);
+	tree.announce_idle(worker0);
+	tree.announce_idle(worker1);
+	tree.announce_idle(worker2);
+	tree.announce_idle(worker3);
+
+	const joblet_idle_mask_t mask4 = tree.add(producer, jobs[0], 0);
+	CHECK(mask4 == ((1ULL << 0) | (1ULL << 1) | (1ULL << 2) | (1ULL << 3)));
+
+	// Prefer bit 3 inside class_b_mask; bits 0 and 2 must never be claimed.
+	CHECK(tree.claim_idle_worker(mask4, 1ULL << 3, class_b_mask) == 3);
+	CHECK(tree.claim_idle_worker(mask4, 1ULL << 3, class_b_mask) == 1);
+	CHECK(tree.claim_idle_worker(mask4, 1ULL << 3, class_b_mask) == idle_tree_t::k_no_idle_worker);
+	CHECK(tree.claim_idle_worker(mask4, idle_tree_t::k_all_subtrees_mask, 0) == idle_tree_t::k_no_idle_worker);
+
+	// Subtrees 0 and 2 remain idle for a claim whose eligible_mask includes them.
+	const uint64_t class_a_mask = (1ULL << 0) | (1ULL << 2);
+	CHECK(tree.claim_idle_worker(mask4, class_a_mask, class_a_mask) == 0);
+	CHECK(tree.claim_idle_worker(mask4, class_a_mask, class_a_mask) == 2);
+	CHECK(tree.claim_idle_worker(mask4, class_a_mask, class_a_mask) == idle_tree_t::k_no_idle_worker);
+
+	while (tree.try_remove(worker0) != nullptr)
+		;
+
 	CHECK(tree.get_stats().num_total_joblets == 0);
 
 	worker0.flush();

@@ -926,6 +926,18 @@ TEST_CASE("tree of domains returns the idle bit of a domain to an add", "[joblet
 	CHECK(tree.claim_idle_worker(idle_mask) == idle_tree_t::k_no_idle_worker);
 	REQUIRE(tree.try_remove(near_worker) == &joblet);
 
+	// eligible_mask restricts claims to eligible domains and leaves other domains idle.
+	tree.announce_idle(near_worker);
+	tree.announce_idle(far_worker);
+
+	idle_mask = tree.add(producer, joblet, 1);
+	CHECK(uint64_t(idle_mask) == 3);
+	CHECK(tree.claim_idle_worker(idle_mask, 1ULL << 0, 1ULL << 1) == 3);
+	CHECK(tree.claim_idle_worker(idle_mask, 1ULL << 0, 1ULL << 1) == idle_tree_t::k_no_idle_worker);
+	CHECK(tree.claim_idle_worker(idle_mask, 1ULL << 0, 1ULL << 0) == 1);
+	CHECK(tree.claim_idle_worker(idle_mask) == idle_tree_t::k_no_idle_worker);
+	REQUIRE(tree.try_remove(near_worker) == &joblet);
+
 	// cancel_idle leaves the top domain bit set; a claim that finds an empty domain clears it.
 	tree.announce_idle(far_worker);
 	CHECK(tree.cancel_idle(far_worker));

@@ -313,10 +313,14 @@ namespace joblet
 			requires (settings_t::k_idle_wake);
 
 		/// Atomically claims one idle subtree from idle_mask and returns its flat subtree index,
-		/// or k_no_idle_worker if other threads claimed all bits first. Wake one sleeper on that subtree.
+		/// or k_no_idle_worker if no eligible bit remains. Wake one sleeper on that subtree.
 		/// preferred_mask biases selection toward nearby subtrees (or domains in multi_domain)
-		/// before other idle subtrees.
-		uint32_t claim_idle_worker(joblet_idle_mask_t idle_mask, uint64_t preferred_mask = k_all_subtrees_mask)
+		/// before other eligible idle subtrees.
+		/// eligible_mask restricts claims to subtrees (or domains in multi_domain) whose bits are
+		/// set, so an add for one worker class never wakes a worker of another class.
+		uint32_t claim_idle_worker(joblet_idle_mask_t idle_mask,
+			uint64_t preferred_mask = k_all_subtrees_mask,
+			uint64_t eligible_mask = k_all_subtrees_mask)
 			requires (settings_t::k_idle_wake);
 
 		/// Issues a full fence and returns the idle mask for paths that publish work without add()

@@ -846,17 +846,18 @@ namespace joblet
 		}
 	}
 
-	// Claims one idle worker to wake and tries bits in preferred_mask first (lowest bit first).
-	// Retries against the mask returned by a failed fetch_and so newly announced workers are seen.
+	// Claims one eligible idle worker to wake and tries bits in preferred_mask first (lowest bit first).
+	// Retries against the mask returned by a failed fetch_and (filtered by eligible_mask) so newly
+	// announced eligible workers are seen.
 	template<uint32_t num_priorities, class settings_t>
-	inline uint32_t joblet_tree_t<num_priorities, settings_t>::claim_idle_worker(joblet_idle_mask_t idle_mask, uint64_t preferred_mask)
+	inline uint32_t joblet_tree_t<num_priorities, settings_t>::claim_idle_worker(joblet_idle_mask_t idle_mask, uint64_t preferred_mask, uint64_t eligible_mask)
 		requires (settings_t::k_idle_wake)
 	{
 		// In multi_domain trees, clear an empty domain's top bit, re-check, and restore+claim if a
 		// worker announced in the clear window. See docs/details/multi_domain_tree.md.
 		if constexpr (k_multi_domain)
 		{
-			uint64_t remaining_domain_mask = uint64_t(idle_mask);
+			uint64_t remaining_domain_mask = uint64_t(idle_mask) & eligible_mask;
 
 			while (remaining_domain_mask != 0)
 			{
@@ -901,7 +902,7 @@ namespace joblet
 		}
 		else
 		{
-			uint64_t remaining_mask = uint64_t(idle_mask);
+			uint64_t remaining_mask = uint64_t(idle_mask) & eligible_mask;
 
 			while (remaining_mask != 0)
 			{
@@ -913,7 +914,7 @@ namespace joblet
 				if ((old_idle_mask & subtree_bit_mask) != 0)
 					return uint32_t(std::countr_zero(subtree_bit_mask));
 
-				remaining_mask = old_idle_mask;
+				remaining_mask = old_idle_mask & eligible_mask;
 			}
 
 			return k_no_idle_worker;
