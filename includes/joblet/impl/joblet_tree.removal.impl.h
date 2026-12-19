@@ -724,9 +724,53 @@ namespace joblet
 	}
 
 	template<uint32_t num_priorities, class settings_t>
+	inline bool joblet_tree_t<num_priorities, settings_t>::contains(uint32_t priority_mask) const
+	{
+		uint32_t remaining = priority_mask & k_all_priorities_mask;
+
+		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
+		// synchronizes on its own.
+		if constexpr (k_single_subtree)
+		{
+			const subtree_t& subtree = get_subtree(0);
+
+			while (remaining != 0)
+			{
+				const uint32_t priority = uint32_t(std::countr_zero(remaining));
+				remaining &= remaining - 1;
+
+				if (subtree.pending_work_mask[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+
+				if (subtree.num_spilled_by_priority[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+			}
+
+			return false;
+		}
+		else
+		{
+			while (remaining != 0)
+			{
+				const uint32_t priority = uint32_t(std::countr_zero(remaining));
+				remaining &= remaining - 1;
+
+				if (m_pending_work_mask[priority].mask.load(std::memory_order_relaxed) != 0)
+					return true;
+
+				// Check spilled masks too because spilled joblets set no work mask bit
+				if (m_spilled_subtree_mask_by_priority[priority].load(std::memory_order_relaxed) != 0)
+					return true;
+			}
+
+			return false;
+		}
+	}
+
+	template<uint32_t num_priorities, class settings_t>
 	inline bool joblet_tree_t<num_priorities, settings_t>::contains_below(uint32_t priority) const
 	{
-		JOBLET_ASSERT(priority < k_num_priorities, "priority out of range");
+		JOBLET_ASSERT(priority <= k_num_priorities, "priority out of range");
 
 		// Relaxed loads suffice: this query orders no data, and any subsequent removal or boost
 		// synchronizes on its own.

@@ -129,6 +129,9 @@ namespace joblet
 		/// Returns true if tree holds at least one subtree.
 		bool (*is_tree_valid)(const void* tree);
 
+		/// Returns true if tree holds work at any priority in priority_mask.
+		bool (*contains)(const void* tree, uint32_t priority_mask);
+
 		/// Returns true if tree holds work with a higher priority than priority.
 		bool (*contains_below)(const void* tree, uint32_t priority);
 
@@ -330,6 +333,12 @@ namespace joblet
 		const joblet_dispatch_table_t* get_table() const
 		{
 			return m_table;
+		}
+
+		/// Returns true if the tree holds work at any priority in priority_mask.
+		bool contains(uint32_t priority_mask = k_dispatch_all_priorities_mask) const
+		{
+			return m_tree != nullptr && m_table->contains(m_tree, priority_mask);
 		}
 
 		/// Returns true if the tree holds work with a higher priority than priority.

@@ -357,6 +357,50 @@ TEST_CASE("steal mask takes spilled joblets only from the subtrees it holds", "[
 	check_tree_is_empty(tree, { &context, &other_context });
 }
 
+TEST_CASE("contains and contains_below report resident and spilled work", "[joblet_tree][unit]")
+{
+	tree_t tree(2);
+
+	thread_context_t context0(tree, 0);
+	thread_context_t context1(tree, 1);
+
+	CHECK(!tree.contains());
+	CHECK(!tree.contains(0));
+	CHECK(!tree.contains_below(k_num_priorities));
+
+	joblet_t low_job;
+	tree.add(context0, low_job, k_low);
+
+	CHECK(tree.contains());
+	CHECK(tree.contains(1U << k_low));
+	CHECK(tree.contains((1U << k_high) | (1U << k_low)));
+	CHECK(!tree.contains((1U << k_realtime) | (1U << k_high) | (1U << k_normal)));
+	CHECK(!tree.contains(0));
+	CHECK(!tree.contains_below(k_low));
+	CHECK(tree.contains_below(k_num_priorities));
+
+	CHECK(tree.try_remove(context0) == &low_job);
+
+	// Drain any deferred clear bit before checking empty.
+	CHECK(tree.try_remove(context0) == nullptr);
+	CHECK(!tree.contains());
+	CHECK(!tree.contains_below(k_num_priorities));
+
+	// Spill into priority k_low and verify both queries see spilled-only work.
+	std::vector<joblet_t> jobs(2 * k_num_joblets_per_subtree + 8);
+	for (joblet_t& job : jobs)
+		tree.add(context0, job, k_low);
+
+	CHECK(tree.contains(1U << k_low));
+	CHECK(tree.contains_below(k_num_priorities));
+	CHECK(!tree.contains_below(k_low));
+
+	while (tree.try_remove(context1) != nullptr)
+		;
+
+	check_tree_is_empty(tree, { &context0, &context1 });
+}
+
 #if JOBLET_TEST_TRAPS_INVALID_CONTEXT && JOBLET_TEST_CAN_FORK
 TEST_CASE("priority mask traps a context registered with another tree", "[joblet_tree][unit]")
 {

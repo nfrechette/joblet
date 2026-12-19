@@ -360,10 +360,21 @@ namespace joblet
 		/// its bias advances evenly. See docs/details/masked_removal.md.
 		joblet_handle_t try_remove(thread_context_t& context, uint32_t priority_mask, uint64_t steal_mask = k_all_subtrees_mask);
 
+		/// Returns true if the tree currently holds work at any priority in priority_mask
+		/// (bit N is priority N; defaults to k_all_priorities_mask).
+		///
+		/// Best effort and read-only: checks each selected priority's root mask and spill mask
+		/// (or subtree masks in single_subtree). May return true for a stale set bit left by a
+		/// deferred clear; a caller that loops on it calls try_remove(), which clears the stale bit.
+		bool contains(uint32_t priority_mask = k_all_priorities_mask) const;
+
 		/// Returns true if the tree currently holds work with a higher priority (lower index) than
-		/// priority. Always false for priority 0.
+		/// priority. Always false for priority 0. Pass k_num_priorities to test any priority.
+		///
 		/// Best effort and read-only: costs one load of each higher priority's root mask and spill
-		/// count. Long joblets can poll this with their own priority to decide whether to yield.
+		/// count. May return true for a stale set bit left by a deferred clear; a caller that loops
+		/// on it calls try_remove(), which clears the stale bit. Long joblets can poll this with
+		/// their own priority to decide whether to yield.
 		bool contains_below(uint32_t priority) const;
 
 		/// Raises lower-priority joblets by one priority (up to num_joblets per priority) to bound
