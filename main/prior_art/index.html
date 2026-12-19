@@ -829,6 +829,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/joblet_config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_config.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/joblet_utils/" class="md-nav__link">
         
   
@@ -4329,7 +4357,7 @@
 <p>Trade-offs:</p>
 <ul>
 <li>Provides no priority support.</li>
-<li>Runs on Linux only because it depends on RCU.</li>
+<li>Runs on Linux only because it depends on <code>rseq</code>, <code>io_uring</code>, and <code>eventfd</code>.</li>
 <li>Searches adjacent queues linearly in topology order when local work runs out.</li>
 <li>Delays remote steals: a thread spins 1us before its SMT sibling, 50us before its socket, and 500us before another socket.</li>
 </ul>

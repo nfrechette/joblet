@@ -736,6 +736,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/joblet_config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_config.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/joblet_utils/" class="md-nav__link">
         
   
@@ -4316,9 +4344,11 @@
 <li><strong>A heartbeat calls <code>get_idle_mask()</code> after <code>boost_n</code>.</strong> <code>boost_n</code> keeps its count return value, and a boost can end on a mask clear or a release store of <code>spill_claim</code>. When <code>boost_n</code> raises work, the heartbeat calls <code>get_idle_mask()</code>, which executes a <code>seq_cst</code> fence and loads <code>m_idle_subtree_mask</code>.</li>
 </ul>
 <h2 id="one-awake-worker-per-subtree-and-handover-rule">One awake worker per subtree and handover rule<a class="headerlink" href="#one-awake-worker-per-subtree-and-handover-rule" title="Permanent link">&para;</a></h2>
-<p>The mask uses one bit per subtree rather than one bit per worker; see <a href="../../graveyard/per_sleeper_idle_mask/">per_sleeper_idle_mask.md</a>. A worker calls <code>announce_idle</code>, runs one more <code>try_remove</code>, and sleeps on a caller-owned per-subtree queue if that removal misses. A worker calls <code>cancel_idle</code> when it gets work after it announces or when it wakes. When multiple workers share a subtree, an add does not wake a second worker while one worker of that subtree is already awake, which keeps the awake worker count near the subtree count.</p>
+<p>The mask uses one bit per subtree rather than one bit per worker; see <a href="../../graveyard/per_sleeper_idle_mask/">per_sleeper_idle_mask.md</a>. A worker calls <code>announce_idle</code>, runs its final <code>try_remove</code> (or <code>try_remove_final</code> for masked workers), checks <code>contains()</code> read-only, and sleeps on a caller-owned per-subtree queue only if both find no work; see <a href="../miss_and_parking_guarantee/#the-idle-mask-protocol">miss_and_parking_guarantee.md</a>. A worker calls <code>cancel_idle</code> when it gets work, when <code>contains()</code> returns <code>true</code>, or when it wakes. When multiple workers share a subtree, an add does not wake a second worker while one worker of that subtree is already awake, which keeps the awake worker count near the subtree count.</p>
+<p><strong>Keep distinct worker classes in separate subtrees.</strong> A subtree must not hold workers of two classes with different priority masks (for example, foreground and background). An awake worker of one class clears the subtree bit, and then an add that only the other class can run wakes no one in that subtree.</p>
 <p><strong>A worker that leaves the scheduler must hand over its subtree.</strong> Before a worker blocks on an external wait, it must bind a replacement to its subtree with <code>initialize(tree, subtree_index)</code> or wake a sleeper of that subtree. Without that handover, sleepers of that subtree wait for it, and on a single-subtree tree a job that waits on a child job deadlocks. Pools whose waits run other work or switch fibers never leave their subtree; pools that cannot detect external blocks wake a sleeper from their stall detector.</p>
-<p><strong><code>claim_idle_worker(idle_mask, preferred_mask)</code> preserves caller locality across retries.</strong> On every attempt (initial try and contention retries), it tests <code>remaining_mask &amp; preferred_mask</code> first (lowest bit first) and falls back to <code>remaining_mask</code> only when no preferred subtree is idle. Passing the subtrees of the producer's CCX or NUMA node as <code>preferred_mask</code> favors a nearby sleeper without putting topology inside the tree.</p>
+<p><strong>Workers outside the idle protocol need a fallback wake path.</strong> <code>k_no_idle_worker</code>, or an idle mask with no eligible bit, means only that every eligible subtree whose workers announce has an awake worker. It says nothing about workers that do not announce (such as standby workers parked on an external event count), and it does not tell whether an awake worker is blocked. A pool with workers outside the idle protocol must fall back to their wake path when no eligible bit can be claimed.</p>
+<p><strong><code>claim_idle_worker(idle_mask, preferred_mask, eligible_mask)</code> preserves caller locality and class filtering across retries.</strong> <code>eligible_mask</code> restricts claims to subtrees (or domains in <code>multi_domain</code>) whose bits are set, so an add for one worker class never wakes a worker of another class. On every attempt (initial try and contention retries), it filters by <code>eligible_mask</code>, tests <code>remaining_mask &amp; preferred_mask</code> first (lowest bit first), and falls back to <code>remaining_mask</code> only when no preferred eligible subtree is idle. Passing the subtrees of the producer's CCX or NUMA node as <code>preferred_mask</code> favors a nearby sleeper without putting topology inside the tree.</p>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
 <p><strong><code>bm_add_wake_check</code> (five rounds, best round, ns per add, no worker waits):</strong></p>
 <table>

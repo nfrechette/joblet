@@ -768,6 +768,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#k_add_ends_on_full_barrier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k_add_ends_on_full_barrier
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#k_num_leaf_nodes_per_subtree" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1025,6 +1036,39 @@
     <span class="md-ellipsis">
       
         try_remove
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#try_remove_final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        try_remove_final
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        empty
       
     </span>
   </a>
@@ -1299,6 +1343,34 @@
     
   
     joblet/joblet_dispatch.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../joblet_config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_config.h
   
 
     
@@ -4897,6 +4969,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#k_add_ends_on_full_barrier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        k_add_ends_on_full_barrier
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#k_num_leaf_nodes_per_subtree" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5161,6 +5244,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#try_remove_final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        try_remove_final
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        empty
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#contains_below" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5350,6 +5466,11 @@
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">k_no_idle_worker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">~</span><span class="mi">0U</span><span class="p">;</span>
 </code></pre></div>
 <p>Sentinel returned by <a href="./#claim_idle_worker"><code>claim_idle_worker()</code></a> when another thread claims every idle bit first.</p>
+<h3 id="k_add_ends_on_full_barrier">k_add_ends_on_full_barrier<a class="headerlink" href="#k_add_ends_on_full_barrier" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">k_add_ends_on_full_barrier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_idle_wake</span><span class="p">;</span>
+</code></pre></div>
+<p>True when every exit of <a href="./#add"><code>add()</code></a> (single and batch, including pure spill) ends on a full memory barrier after the publish.</p>
+<p>Event-count callers need their own seq_cst fence after <a href="./#add"><code>add()</code></a> when this constant is false (including on x86, where the pure-spill exit ends on a release store). When true, callers can omit that fence. See docs/details/miss_and_parking_guarantee.md.</p>
 <h3 id="k_num_leaf_nodes_per_subtree">k_num_leaf_nodes_per_subtree<a class="headerlink" href="#k_num_leaf_nodes_per_subtree" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">k_num_leaf_nodes_per_subtree</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_num_leaf_nodes_per_subtree</span><span class="p">;</span>
 </code></pre></div>
@@ -5442,25 +5563,25 @@
 <div class="highlight"><pre><span></span><code><span class="n">add_result_t</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">thread_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">joblet_arg_t</span><span class="w"> </span><span class="n">joblet</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">priority</span><span class="p">);</span>
 </code></pre></div>
 <p>Adds one joblet at priority (must be &lt; k_num_priorities; 0 is highest; asserted only). Never fails for lack of room: when all entries are full, the tree parks extra joblets on intrusive spill lists and seats them as entries free up. Spilled joblets at equal priority have no FIFO guarantee, but removals drain them until the lists are empty.</p>
-<p>An unbound or foreign context traps when k_validate_context is true, and asserts in debug (undefined behavior in release) when false. With k_idle_wake, returns the idle mask read after publish; pass non-zero masks to <a href="./#claim_idle_worker"><code>claim_idle_worker()</code></a>.</p>
+<p>An unbound or foreign context traps when k_validate_context is true, and asserts when assert checks are enabled (undefined behavior otherwise) when false. With k_idle_wake, every exit of <a href="./#add"><code>add()</code></a> ends on a full barrier after the publish (k_add_ends_on_full_barrier is true) and returns the idle mask read after publish; pass non-zero masks to <a href="./#claim_idle_worker"><code>claim_idle_worker()</code></a>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">add_result_t</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">thread_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">joblet_handle_t</span><span class="o">*</span><span class="w"> </span><span class="n">joblets</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">priority</span><span class="p">);</span>
 </code></pre></div>
-<p>Adds a batch of count joblets at priority with lower per-joblet overhead than single <a href="./#add"><code>add()</code></a>. Shares the same priority, spill, context validation, and k_idle_wake rules as single <a href="./#add"><code>add()</code></a>. Returns 0 with k_idle_wake when count is 0.</p>
+<p>Adds a batch of count joblets at priority with lower per-joblet overhead than single <a href="./#add"><code>add()</code></a>. Shares the same priority, spill, context validation, and k_idle_wake rules as single <a href="./#add"><code>add()</code></a> (including the full barrier on every exit when k_idle_wake is true). Returns 0 with k_idle_wake when count is 0.</p>
 <h3 id="announce_idle">announce_idle<a class="headerlink" href="#announce_idle" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">announce_idle</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">thread_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
 <span class="w">    </span><span class="k">requires</span><span class="w"> </span><span class="p">(</span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_idle_wake</span><span class="p">);</span>
 </code></pre></div>
-<p>Marks context's subtree (or its domain in multi_domain) as idle with a full barrier. Call <a href="./#announce_idle"><code>announce_idle()</code></a>, try one final <a href="./#try_remove"><code>try_remove()</code></a>, and sleep only if that removal misses. The full barriers in <a href="./#announce_idle"><code>announce_idle()</code></a> and <a href="./#add"><code>add()</code></a> prevent lost wakes.</p>
+<p>Marks context's subtree (or its domain in multi_domain) as idle with a full barrier. Call <a href="./#announce_idle"><code>announce_idle()</code></a>, try one final <a href="./#try_remove"><code>try_remove()</code></a> (or <a href="./#try_remove_final"><code>try_remove_final()</code></a> for masked workers), and sleep only if that removal misses and a read-only check (<a href="./#contains"><code>contains()</code></a> or <a href="./#contains_below"><code>contains_below()</code></a>) finds no work. See docs/details/miss_and_parking_guarantee.md.</p>
 <h3 id="cancel_idle">cancel_idle<a class="headerlink" href="#cancel_idle" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="nf">cancel_idle</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">thread_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
 <span class="w">    </span><span class="k">requires</span><span class="w"> </span><span class="p">(</span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_idle_wake</span><span class="p">);</span>
 </code></pre></div>
 <p>Clears context's subtree idle bit when a worker takes work after <a href="./#announce_idle"><code>announce_idle()</code></a> or wakes. Returns false if an add already claimed the bit, which means a wake is in flight. In multi_domain, clears only the domain's subtree bit; the next claim cleans empty domains.</p>
 <h3 id="claim_idle_worker">claim_idle_worker<a class="headerlink" href="#claim_idle_worker" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">claim_idle_worker</span><span class="p">(</span><span class="n">joblet_idle_mask_t</span><span class="w"> </span><span class="n">idle_mask</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">preferred_mask</span><span class="o">=</span><span class="n">k_all_subtrees_mask</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">claim_idle_worker</span><span class="p">(</span><span class="n">joblet_idle_mask_t</span><span class="w"> </span><span class="n">idle_mask</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">preferred_mask</span><span class="o">=</span><span class="n">k_all_subtrees_mask</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">eligible_mask</span><span class="o">=</span><span class="n">k_all_subtrees_mask</span><span class="p">)</span>
 <span class="w">    </span><span class="k">requires</span><span class="w"> </span><span class="p">(</span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_idle_wake</span><span class="p">);</span>
 </code></pre></div>
-<p>Atomically claims one idle subtree from idle_mask and returns its flat subtree index, or k_no_idle_worker if other threads claimed all bits first. Wake one sleeper on that subtree. preferred_mask biases selection toward nearby subtrees (or domains in multi_domain) before other idle subtrees.</p>
+<p>Atomically claims one idle subtree from idle_mask and returns its flat subtree index, or k_no_idle_worker if no eligible bit remains. Wake one sleeper on that subtree. preferred_mask biases selection toward nearby subtrees (or domains in multi_domain) before other eligible idle subtrees. eligible_mask restricts claims to subtrees (or domains in multi_domain) whose bits are set, so an add for one worker class never wakes a worker of another class.</p>
 <h3 id="get_idle_mask">get_idle_mask<a class="headerlink" href="#get_idle_mask" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="n">joblet_idle_mask_t</span><span class="w"> </span><span class="nf">get_idle_mask</span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
 <span class="w">    </span><span class="k">requires</span><span class="w"> </span><span class="p">(</span><span class="n">settings_t</span><span class="o">::</span><span class="n">k_idle_wake</span><span class="p">);</span>
@@ -5478,10 +5599,26 @@
 <p>Always checks context's own subtree regardless of steal_mask, then steals from subtrees (or domains) set in steal_mask. Never sacrifices priority order to satisfy steal_mask: if an unmasked subtree holds higher-priority work in priority_mask, the call returns nullptr rather than take lower-priority work. A steal_mask of 0 drains only the home subtree.</p>
 <p>Counts toward k_starved_removal_period within priority_mask (priority 0 blocks only when present in priority_mask). May return nullptr once on a stale home-subtree bit before a retry moves on.</p>
 <p>Note: one context shares one descent bias across all priorities. If one priority is sampled occasionally among other priorities, bind a dedicated context to that subtree so its bias advances evenly. See docs/details/masked_removal.md.</p>
+<h3 id="try_remove_final">try_remove_final<a class="headerlink" href="#try_remove_final" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="n">joblet_handle_t</span><span class="w"> </span><span class="nf">try_remove_final</span><span class="p">(</span><span class="n">thread_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">priority_mask</span><span class="p">,</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">steal_mask</span><span class="o">=</span><span class="n">k_all_subtrees_mask</span><span class="p">);</span>
+</code></pre></div>
+<p>Performs the final masked removal check before a worker parks.</p>
+<p>Calls masked <a href="./#try_remove"><code>try_remove()</code></a> up to popcount(priority_mask &amp; k_all_priorities_mask) + 1 times so any stale local subtree bits clear and the final attempt reaches the root scan and spill lists. Use this after <a href="./#announce_idle"><code>announce_idle()</code></a> or an event-count fence for workers that must not take priorities outside priority_mask. See docs/details/miss_and_parking_guarantee.md.</p>
+<h3 id="contains">contains<a class="headerlink" href="#contains" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">priority_mask</span><span class="o">=</span><span class="n">k_all_priorities_mask</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</code></pre></div>
+<p>Returns true if the tree currently holds work at any priority in priority_mask (bit N is priority N; defaults to k_all_priorities_mask).</p>
+<p>Best effort and read-only: checks each selected priority's root mask and spill mask (or subtree masks in single_subtree). May return true for a stale set bit left by a deferred clear; a caller that loops on it calls <a href="./#try_remove"><code>try_remove()</code></a>, which clears the stale bit.</p>
+<h3 id="empty">empty<a class="headerlink" href="#empty" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="nf">empty</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</code></pre></div>
+<p>Returns true when the tree holds no work, and false otherwise.</p>
+<p>Best effort and read-only: checks every priority's root mask and spill mask (or subtree masks in single_subtree) with unrolled fixed-bound loops. True may be a false positive under concurrent activity, because another thread can hold a joblet in flight (bulk steal, eviction, spill drain, or boost) or open a mask clear window. False may also occur on a stale set bit left by a deferred clear.</p>
 <h3 id="contains_below">contains_below<a class="headerlink" href="#contains_below" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="nf">contains_below</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">priority</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
 </code></pre></div>
-<p>Returns true if the tree currently holds work with a higher priority (lower index) than priority. Always false for priority 0. Best effort and read-only: costs one load of each higher priority's root mask and spill count. Long joblets can poll this with their own priority to decide whether to yield.</p>
+<p>Returns true if the tree currently holds work with a higher priority (lower index) than priority. Always false for priority 0. Pass k_num_priorities to test any priority.</p>
+<p>Best effort and read-only: costs one load of each higher priority's root mask and spill count. May return true for a stale set bit left by a deferred clear; a caller that loops on it calls <a href="./#try_remove"><code>try_remove()</code></a>, which clears the stale bit. Long joblets can poll this with their own priority to decide whether to yield.</p>
 <h3 id="boost_n">boost_n<a class="headerlink" href="#boost_n" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">boost_n</span><span class="p">(</span><span class="n">boost_context_t</span><span class="o">&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">num_joblets</span><span class="p">)</span>
 <span class="w">    </span><span class="k">requires</span><span class="w"> </span><span class="p">(</span><span class="n">num_priorities</span><span class="o">&gt;</span><span class="w"> </span><span class="n">joblet_impl</span><span class="o">::</span><span class="n">k_first_boosted_priority</span><span class="p">);</span>

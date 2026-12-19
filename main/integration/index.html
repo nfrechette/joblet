@@ -591,6 +591,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#assert-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assert behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -954,6 +965,34 @@
     
   
     joblet/joblet_dispatch.h
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/joblet_config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    joblet/joblet_config.h
   
 
     
@@ -4574,6 +4613,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#assert-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assert behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4928,6 +4978,23 @@
 <span class="k">using</span><span class="w"> </span><span class="n">rcpc_tree_t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">joblet</span><span class="o">::</span><span class="n">joblet_tree_t</span><span class="o">&lt;</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">rcpc_settings_t</span><span class="o">&gt;</span><span class="p">;</span>
 </code></pre></div>
 <p>NDK r30 emits inline <code>ldaddal</code> and <code>ldapr</code> for this wrapper. Because <code>__ARM_FEATURE_RCPC</code> applies to the whole translation unit, the attribute does not define it, so the wrapper must set <code>k_relaxed_priority_walk = false</code> explicitly.</p>
+<h2 id="assert-behavior">Assert behavior<a class="headerlink" href="#assert-behavior" title="Permanent link">&para;</a></h2>
+<p>Joblet uses compile-time macros from <code>joblet/joblet_config.h</code> to control assert behavior. Asserts are fatal: a failed assert must terminate or unwind execution, or behavior is undefined. Every translation unit that links together must use the same assert mode because <code>JOBLET_HAS_ASSERT_CHECKS</code> adds internal verification fields to <code>joblet_tree_t</code>, <code>joblet_thread_context_t</code>, and <code>joblet_boost_context_t</code>.</p>
+<p>Four modes are available:</p>
+<ul>
+<li><strong>Disabled (default):</strong> Define none of the macros below. The compiler removes all assert checks and verification fields.</li>
+<li><strong>Abort:</strong> Define <code>JOBLET_ON_ASSERT_ABORT</code>. A failed assert prints the message to <code>stderr</code> and calls <code>std::abort()</code>.</li>
+<li><strong>Throw:</strong> Define <code>JOBLET_ON_ASSERT_THROW</code>. A failed assert throws <code>joblet::runtime_assert</code>, which derives from <code>std::runtime_error</code>.</li>
+<li><strong>Custom:</strong> Define <code>JOBLET_ON_ASSERT_CUSTOM</code> to the name of a handler function:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="nf">on_custom_assert_impl</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">expression</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">format</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
+<span class="cp">#define JOBLET_ON_ASSERT_CUSTOM on_custom_assert_impl</span>
+</code></pre></div>
+<p>You can also define both <code>JOBLET_ON_ASSERT_CUSTOM</code> and your own <code>JOBLET_ASSERT(expression, format, ...)</code> macro:</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#define JOBLET_ON_ASSERT_CUSTOM</span>
+<span class="cp">#define JOBLET_ASSERT(expression, format, ...) checkf(expression, ANSI_TO_TCHAR(format) __VA_OPT__(,) __VA_ARGS__)</span>
+</code></pre></div>
+<p>If your custom handler uses a different format specifier for <code>const char*</code> arguments, override <code>JOBLET_ASSERT_STRING_FORMAT_SPECIFIER</code> before you include Joblet headers.</p>
 
 
 
