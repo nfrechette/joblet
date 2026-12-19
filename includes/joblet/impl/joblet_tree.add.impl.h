@@ -1001,7 +1001,7 @@ namespace joblet
 		// Reject double-add of the same joblet in debug builds
 		uintptr_t joblet_state = joblet_t::k_joblet_not_added;
 		const bool claimed_joblet = joblet_of(joblet).m_state.compare_exchange_strong(joblet_state, joblet_t::k_joblet_added, std::memory_order_relaxed);
-		JOBLET_ASSERT(claimed_joblet, "joblet is already in a tree or on a spill list");
+		JOBLET_ASSERT(claimed_joblet, "joblet is already in a tree, on a spill list, or in freed or reused memory");
 #endif
 
 		// Spend a cached free entry after context validation so an invalid context never writes
@@ -1196,7 +1196,7 @@ namespace joblet
 		{
 			uintptr_t joblet_state = joblet_t::k_joblet_not_added;
 			const bool claimed_joblet = address_of(joblets[index])->m_state.compare_exchange_strong(joblet_state, joblet_t::k_joblet_added, std::memory_order_relaxed);
-			JOBLET_ASSERT(claimed_joblet, "joblet is already in a tree or on a spill list");
+			JOBLET_ASSERT(claimed_joblet, "joblet is already in a tree, on a spill list, or in freed or reused memory");
 		}
 #endif
 
