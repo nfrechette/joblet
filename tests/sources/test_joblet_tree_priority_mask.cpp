@@ -364,6 +364,7 @@ TEST_CASE("contains and contains_below report resident and spilled work", "[jobl
 	thread_context_t context0(tree, 0);
 	thread_context_t context1(tree, 1);
 
+	CHECK(tree.empty());
 	CHECK(!tree.contains());
 	CHECK(!tree.contains(0));
 	CHECK(!tree.contains_below(k_num_priorities));
@@ -371,6 +372,7 @@ TEST_CASE("contains and contains_below report resident and spilled work", "[jobl
 	joblet_t low_job;
 	tree.add(context0, low_job, k_low);
 
+	CHECK(!tree.empty());
 	CHECK(tree.contains());
 	CHECK(tree.contains(1U << k_low));
 	CHECK(tree.contains((1U << k_high) | (1U << k_low)));
@@ -383,6 +385,7 @@ TEST_CASE("contains and contains_below report resident and spilled work", "[jobl
 
 	// Drain any deferred clear bit before checking empty.
 	CHECK(tree.try_remove(context0) == nullptr);
+	CHECK(tree.empty());
 	CHECK(!tree.contains());
 	CHECK(!tree.contains_below(k_num_priorities));
 
@@ -391,6 +394,7 @@ TEST_CASE("contains and contains_below report resident and spilled work", "[jobl
 	for (joblet_t& job : jobs)
 		tree.add(context0, job, k_low);
 
+	CHECK(!tree.empty());
 	CHECK(tree.contains(1U << k_low));
 	CHECK(tree.contains_below(k_num_priorities));
 	CHECK(!tree.contains_below(k_low));
@@ -399,6 +403,7 @@ TEST_CASE("contains and contains_below report resident and spilled work", "[jobl
 		;
 
 	check_tree_is_empty(tree, { &context0, &context1 });
+	CHECK(tree.empty());
 }
 
 TEST_CASE("try_remove_final clears local stale bits and reaches remote work", "[joblet_tree][unit]")

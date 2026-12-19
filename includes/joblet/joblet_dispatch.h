@@ -132,6 +132,9 @@ namespace joblet
 		/// Returns true if tree holds work at any priority in priority_mask.
 		bool (*contains)(const void* tree, uint32_t priority_mask);
 
+		/// Returns true when tree holds no work, and false otherwise.
+		bool (*empty)(const void* tree);
+
 		/// Returns true if tree holds work with a higher priority than priority.
 		bool (*contains_below)(const void* tree, uint32_t priority);
 
@@ -342,6 +345,13 @@ namespace joblet
 		bool contains(uint32_t priority_mask = k_dispatch_all_priorities_mask) const
 		{
 			return m_tree != nullptr && m_table->contains(m_tree, priority_mask);
+		}
+
+		/// Returns true when the tree holds no work, and false otherwise.
+		/// Best effort and read-only: true may be a false positive under concurrent activity.
+		bool empty() const
+		{
+			return m_tree == nullptr || m_table->empty(m_tree);
 		}
 
 		/// Returns true if the tree holds work with a higher priority than priority.

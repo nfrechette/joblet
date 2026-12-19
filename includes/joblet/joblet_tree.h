@@ -391,6 +391,15 @@ namespace joblet
 		/// deferred clear; a caller that loops on it calls try_remove(), which clears the stale bit.
 		bool contains(uint32_t priority_mask = k_all_priorities_mask) const;
 
+		/// Returns true when the tree holds no work, and false otherwise.
+		///
+		/// Best effort and read-only: checks every priority's root mask and spill mask (or subtree
+		/// masks in single_subtree) with unrolled fixed-bound loops. True may be a false positive
+		/// under concurrent activity, because another thread can hold a joblet in flight (bulk
+		/// steal, eviction, spill drain, or boost) or open a mask clear window. False may also
+		/// occur on a stale set bit left by a deferred clear.
+		bool empty() const;
+
 		/// Returns true if the tree currently holds work with a higher priority (lower index) than
 		/// priority. Always false for priority 0. Pass k_num_priorities to test any priority.
 		///

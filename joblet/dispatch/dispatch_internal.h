@@ -54,6 +54,7 @@ namespace joblet
 			static void destroy_tree(void* tree) { tree_t::destroy(static_cast<tree_t*>(tree)); }
 			static bool is_tree_valid(const void* tree) { return static_cast<const tree_t*>(tree)->is_valid(); }
 			static bool contains(const void* tree, uint32_t priority_mask) { return static_cast<const tree_t*>(tree)->contains(priority_mask); }
+			static bool empty(const void* tree) { return static_cast<const tree_t*>(tree)->empty(); }
 			static bool contains_below(const void* tree, uint32_t priority) { return static_cast<const tree_t*>(tree)->contains_below(priority); }
 			static joblet_dispatch_stats_t get_stats(const void* tree) { return static_cast<const tree_t*>(tree)->get_stats(); }
 
@@ -161,6 +162,7 @@ namespace joblet
 				&entry_points_t::destroy_tree,
 				&entry_points_t::is_tree_valid,
 				&entry_points_t::contains,
+				&entry_points_t::empty,
 				&entry_points_t::contains_below,
 				&entry_points_t::get_stats,
 				nullptr,
