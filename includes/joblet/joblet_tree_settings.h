@@ -202,8 +202,9 @@ namespace joblet
 
 		/// Tracks subtrees with no awake worker in a tree-wide idle mask returned by add.
 		///
-		/// True: an idle worker calls announce_idle, tries one final try_remove, and sleeps on
-		/// its subtree queue if it misses. Both add overloads return the idle mask read after
+		/// True: an idle worker calls announce_idle, runs its final try_remove, checks contains()
+		/// read-only, and sleeps on its subtree queue only if both find no work. Both add overloads
+		/// return the idle mask read after
 		/// publish (usually 0). On a non-zero mask, the caller invokes claim_idle_worker to pick
 		/// one subtree and wakes a sleeper there. On x86, the locked publish already acts as a
 		/// full barrier, so add pays one load instead of an external ~7ns event-count fence.

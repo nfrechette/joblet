@@ -377,7 +377,7 @@ namespace
 
 		park_result_t result = out_joblet != nullptr ? park_result_t::took : park_result_t::woke;
 
-		if (out_joblet == nullptr)
+		if (out_joblet == nullptr && !tree.contains())
 		{
 			std::unique_lock<std::mutex> lock(park_state.mutex);
 
@@ -399,8 +399,9 @@ namespace
 		return result;
 	}
 
-	// Sleeps under the idle-mask protocol: announce_idle, retry try_remove, then sleep until a
-	// token arrives or idle_done is set. The fence inside announce_idle pairs with add's publish.
+	// Sleeps under the idle-mask protocol: announce_idle, retry try_remove, check contains()
+	// read-only, then sleep until a token arrives or idle_done is set. The fence inside
+	// announce_idle pairs with add's publish, and the read-only check closes clear windows.
 	//
 	// Always calls cancel_idle on exit because this worker is now awake on its subtree. If an add
 	// already claimed the bit, its token stays in the slot for the next worker that parks.
@@ -414,7 +415,7 @@ namespace
 
 		park_result_t result = out_joblet != nullptr ? park_result_t::took : park_result_t::woke;
 
-		if (out_joblet == nullptr)
+		if (out_joblet == nullptr && !tree.contains())
 		{
 			idle_slot_t& slot = park_state.idle_slots[subtree_index];
 

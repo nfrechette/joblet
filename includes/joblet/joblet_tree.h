@@ -300,8 +300,9 @@ namespace joblet
 		add_result_t add(thread_context_t& context, joblet_arg_t joblet, uint32_t priority);
 
 		/// Marks context's subtree (or its domain in multi_domain) as idle with a full barrier.
-		/// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses.
-		/// The full barriers in announce_idle() and add() prevent lost wakes.
+		/// Call announce_idle(), try one final try_remove(), and sleep only if that removal misses
+		/// and a read-only check (contains() or contains_below()) finds no work.
+		/// See docs/details/miss_and_parking_guarantee.md.
 		void announce_idle(const thread_context_t& context)
 			requires (settings_t::k_idle_wake);
 

@@ -103,8 +103,8 @@ namespace
 	// Caller-owned sleep slots, one per subtree. The tree tracks only the 64-bit idle mask.
 	//
 	// Handshake:
-	//   - Worker: call announce_idle, retry try_remove, then either cancel_idle (if work was found)
-	//     or commit_wait followed by cancel_idle after wake.
+	//   - Worker: call announce_idle, retry try_remove, check contains() read-only, then either
+	//     cancel_idle (if work was found) or commit_wait followed by cancel_idle after wake.
 	//   - Adder: pass the non-zero joblet_idle_mask_t from tree.add to notify, which claims idle
 	//     subtrees with claim_idle_worker and deposits a wake token on each claimed slot.
 	class idle_wait_t
@@ -302,6 +302,14 @@ namespace
 
 				job_t* job = static_cast<job_t*>(joblet);
 				job->dispatch_fun(job, pool, context, preferred_mask);
+				continue;
+			}
+
+			// Read-only check after the final removal's clear windows have closed.
+			// See docs/details/miss_and_parking_guarantee.md.
+			if (pool.tree.contains())
+			{
+				pool.tree.cancel_idle(context);
 				continue;
 			}
 

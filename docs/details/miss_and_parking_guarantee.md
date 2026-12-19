@@ -41,6 +41,19 @@ Suppose every worker sleeps, no call is in flight, and a joblet J sits in the tr
 * **A wake must abort every pre-waiter, not only wake one sleeper.** A worker T in its final `try_remove` (between announce and sleep) can hold a clear or spill window while a producer wakes another sleeper W. If W misses during T's window and sleeps, T must observe the generation increment before it sleeps so T calls `try_remove` again after its window closes. An event count that pops one sleeper without a generation change can strand work.
 * **Both fences are required on AArch64.** The walk loads masks with `ldapr`, which an earlier release store does not block, so the worker's increment does not order its removal without the fence.
 
+## The idle-mask protocol
+
+`claim_idle_worker` clears one subtree bit and aborts no other pre-sleeper. Without an extra check, two workers can strand a joblet J:
+
+1. Worker T calls `announce_idle`, then starts its final `try_remove`, which opens a clear window on a mask bit above the leaf.
+2. A producer adds J under that bit. The returned idle mask contains both T and a sleeping worker W. The producer claims W and wakes it.
+3. W calls `try_remove` during T's window, misses J, announces again, misses again, and sleeps.
+4. T restores the bit and returns `nullptr`. T's bit is still set and T has no token, so T sleeps with J in the tree.
+
+To close this gap, the worker runs a read-only check (`contains(priority_mask)` or `contains_below(k_num_priorities)`) after its final `try_remove` misses. It sleeps only if that read returns `false`. Otherwise, it calls `cancel_idle` and returns to its removal loop. The check must be read-only because a second `try_remove` can open a new clear window.
+
+Suppose every worker sleeps, no call is in flight, and J sits in the tree. Some call X hid J from the last worker that checked. X closed its window before it returned. If X was a worker's final removal, that worker read `contains` after its window closed and saw J again (its own restore is sequenced before its read). A spilled J sets a spilled mask, and `contains` reads the spilled masks too. A bulk steal, eviction, or boost that holds J puts J back before it returns, and its thread then checks again or notifies under the rules above. `tests/genmc/test_idle_wake_two_workers.cpp` checks this two-worker interleaving under RC11.
+
 ## What the tests show
 
 `"tree strands no work under parked workers"` checks this protocol directly: all workers asleep, no pending wake, producer waiting, and work still in the tree. On the M1 Max, removing the fence after `add` fails 10 of 10 runs in the first bursts. Skipping the final removal or the worker's fence leaves a window only a few nanoseconds wide (0 of 10 runs at default size, 2 of 10 at 2000 bursts).

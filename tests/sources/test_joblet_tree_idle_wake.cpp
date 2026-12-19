@@ -213,6 +213,14 @@ namespace
 				continue;
 			}
 
+			// Read-only check after the final removal's clear windows have closed so a worker
+			// cannot sleep while its own window hid work from another woken worker.
+			if (tree.contains())
+			{
+				tree.cancel_idle(context);
+				continue;
+			}
+
 			if (!idle_wait.commit_wait(worker_index, subtree_index))
 				return;
 
