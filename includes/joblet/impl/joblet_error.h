@@ -57,7 +57,11 @@
 		}
 	}
 
-	#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_abort(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+	#if defined(_MSC_VER) && !defined(__clang__) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
+		#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_abort(#expression, __LINE__, __FILE__, (format), ## __VA_ARGS__); } while (false)
+	#else
+		#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_abort(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+	#endif
 	#define JOBLET_HAS_ASSERT_CHECKS
 	#define JOBLET_NO_EXCEPT noexcept
 
@@ -105,14 +109,22 @@
 		}
 	}
 
-	#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_throw(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+	#if defined(_MSC_VER) && !defined(__clang__) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
+		#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_throw(#expression, __LINE__, __FILE__, (format), ## __VA_ARGS__); } while (false)
+	#else
+		#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) ::joblet::joblet_impl::on_assert_throw(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+	#endif
 	#define JOBLET_HAS_ASSERT_CHECKS
 	#define JOBLET_NO_EXCEPT
 
 #elif defined(JOBLET_ON_ASSERT_CUSTOM)
 
 	#if !defined(JOBLET_ASSERT)
-		#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) JOBLET_ON_ASSERT_CUSTOM(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+		#if defined(_MSC_VER) && !defined(__clang__) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
+			#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) JOBLET_ON_ASSERT_CUSTOM(#expression, __LINE__, __FILE__, (format), ## __VA_ARGS__); } while (false)
+		#else
+			#define JOBLET_ASSERT(expression, format, ...) do { if (!(expression)) JOBLET_ON_ASSERT_CUSTOM(#expression, __LINE__, __FILE__, (format) __VA_OPT__(,) __VA_ARGS__); } while (false)
+		#endif
 	#endif
 
 	#define JOBLET_HAS_ASSERT_CHECKS
