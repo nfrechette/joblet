@@ -24,6 +24,12 @@ level, `k_topology = single_subtree`, with 2 leaves and 2 entries per leaf).
   times and either takes the priority-1 joblet or observes the wake.
 - `test_idle_wake.cpp`: built-in `k_idle_wake` protocol (`announce_idle`, `cancel_idle`, `add`, and
   `claim_idle_worker`) under both acquire and relaxed priority walks. No wakeup fails.
+- `test_idle_wake_two_workers.cpp`: the two-worker `k_idle_wake` clear window. Setup leaves a
+  stale deferred work bit on subtree 0 while the producer holds one entry of that leaf. Worker T
+  opens a clear window over job J while worker W wakes, misses J, and sleeps again. With
+  `contains()` (`idle_wake_two_workers`), T sees J after its window closes and stays awake.
+  Without `contains()` (`idle_wake_two_workers_no_contains`), GenMC reports the expected
+  assertion failure, which confirms that the test reaches the clear window.
 - `test_single_subtree.cpp`: a tree of one subtree, where the subtree masks are the top of the
   tree. `single_subtree_strand` races an add against the removal that empties the same leaf, and
   the restore of the subtree mask must not strand the new joblet. The two `single_subtree_park`

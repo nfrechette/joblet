@@ -29,7 +29,8 @@ TESTS = [
 	('park_masked_event_count', 'test_park_masked_event_count.cpp', []),
 	('idle_wake_acquire', 'test_idle_wake.cpp', ['-DJOBLET_GENMC_RELAXED_WALK=0']),
 	('idle_wake_relaxed', 'test_idle_wake.cpp', ['-DJOBLET_GENMC_RELAXED_WALK=1']),
-	('idle_wake_two_workers', 'test_idle_wake_two_workers.cpp', []),
+	('idle_wake_two_workers', 'test_idle_wake_two_workers.cpp', [], None),
+	('idle_wake_two_workers_no_contains', 'test_idle_wake_two_workers.cpp', ['-DJOBLET_GENMC_CHECK_CONTAINS=0'], 'Assertion violation: job_taken || worker_awake'),
 	('single_subtree_strand', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=0']),
 	('single_subtree_park_acquire', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=1', '-DJOBLET_GENMC_RELAXED_WALK=0']),
 	('single_subtree_park_relaxed', 'test_single_subtree.cpp', ['-DJOBLET_GENMC_SINGLE_PARK=1', '-DJOBLET_GENMC_RELAXED_WALK=1']),
@@ -85,8 +86,23 @@ def sanitizer_flags(sanitizer):
 	return []
 
 
-def run_one_test(args, repo_root, entry):
+def unpack_entry(entry):
+	if len(entry) == 4:
+		return entry
 	name, filename, defines = entry
+	return name, filename, defines, None
+
+
+def format_expected_failure_output(output, expected_error):
+	lines = output.splitlines()
+	for idx, line in enumerate(lines):
+		if expected_error in line:
+			return '\n'.join(lines[idx:])
+	return output.strip()
+
+
+def run_one_test(args, repo_root, entry):
+	name, filename, defines, expected_error = unpack_entry(entry)
 	rel_source = os.path.join('tests', 'genmc', filename)
 
 	if args.native:
@@ -110,6 +126,8 @@ def run_one_test(args, repo_root, entry):
 			proc = subprocess.run(compile_cmd, cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 			output = proc.stdout
 			rc = proc.returncode
+			if rc == 0 and expected_error is not None:
+				return name, True, 'PASS (compile-only under --native; expected GenMC failure)', ' '.join(compile_cmd), output
 			if rc == 0:
 				for _ in range(10):
 					run_proc = subprocess.run([exe_path], cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -117,7 +135,8 @@ def run_one_test(args, repo_root, entry):
 					if run_proc.returncode != 0:
 						rc = run_proc.returncode
 						break
-		return name, rc, ' '.join(compile_cmd), output
+		passed = rc == 0
+		return name, passed, 'PASS' if passed else 'FAIL', ' '.join(compile_cmd), output
 
 	if args.docker is not None:
 		cmd = [
@@ -155,7 +174,14 @@ def run_one_test(args, repo_root, entry):
 		] + defines + [rel_source]
 
 	proc = subprocess.run(cmd, cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-	return name, proc.returncode, ' '.join(cmd), proc.stdout
+	if expected_error is not None:
+		passed = proc.returncode == 42 and expected_error in proc.stdout
+		status = 'PASS (expected failure)' if passed else 'FAIL (expected: {})'.format(expected_error)
+		output = format_expected_failure_output(proc.stdout, expected_error) if passed else proc.stdout
+		return name, passed, status, ' '.join(cmd), output
+
+	passed = proc.returncode == 0
+	return name, passed, 'PASS' if passed else 'FAIL', ' '.join(cmd), proc.stdout
 
 
 def main():
@@ -170,9 +196,11 @@ def main():
 			return 1
 
 	if args.list:
-		for name, filename, defines in selected:
+		for entry in selected:
+			name, filename, defines, expected_error = unpack_entry(entry)
 			extra = (' ' + ' '.join(defines)) if defines else ''
-			print('{}: {}{}'.format(name, filename, extra))
+			suffix = ' [expected failure]' if expected_error is not None else ''
+			print('{}: {}{}{}'.format(name, filename, extra, suffix))
 		return 0
 
 	script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -184,13 +212,12 @@ def main():
 	with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
 		futures = [pool.submit(run_one_test, args, repo_root, entry) for entry in selected]
 		for future in concurrent.futures.as_completed(futures):
-			name, rc, cmd_str, output = future.result()
-			status = 'PASS' if rc == 0 else 'FAIL'
+			name, passed, status, cmd_str, output = future.result()
 			print('=== [{}] {} ==='.format(name, status), flush=True)
 			print('+ {}'.format(cmd_str), flush=True)
 			if output.strip():
 				print(output.strip(), flush=True)
-			if rc != 0:
+			if not passed:
 				failed.append(name)
 
 	passed = len(selected) - len(failed)

@@ -25,8 +25,10 @@
 // GenMC RC11 model check for the idle-mask protocol with two workers and a clear window.
 //
 // Geometry: 2 subtrees, 1 leaf per subtree, 2 entries per leaf, 1 priority, deferred clear on.
-// Setup seeds a deferred bit on subtree 0 so worker T's final try_remove clears that bit and
-// opens a clear window. Worker W is already idle on subtree 1.
+// Setup seeds two joblets in leaf 0, removes one with ctx_prod, and removes the other with ctx_t.
+// That leaves a deferred work bit on subtree 0 and one cached leaf-0 slot in ctx_prod, so job J
+// lands in subtree 0 and T's final try_remove opens a clear window over J. Worker W is already
+// idle on subtree 1.
 //
 // Thread 0 (worker T) announces idle on subtree 0, runs its final try_remove, and runs the
 // read-only contains() check before it sleeps.
@@ -63,6 +65,7 @@ namespace
 		context_t* ctx_w = nullptr;
 		context_t* ctx_prod = nullptr;
 		joblet_genmc::genmc_job_t seed_job;
+		joblet_genmc::genmc_job_t seed_job_2;
 		joblet_genmc::genmc_job_t job;
 		joblet::joblet_t* removed_by_t = nullptr;
 		joblet::joblet_t* removed_by_w = nullptr;
@@ -150,12 +153,22 @@ int main()
 	g_state.ctx_t = &ctx_t;
 	g_state.ctx_w = &ctx_w;
 	g_state.ctx_prod = &ctx_prod;
-	g_state.seed_job.id = 0;
-	g_state.job.id = 0;
+	g_state.seed_job.id = 0U;
+	g_state.seed_job_2.id = 1U;
+	g_state.job.id = 0U;
 
-	// Seed a deferred work bit on subtree 0 so T's final try_remove opens a clear window.
-	(void)g_state.storage.tree->add(ctx_t, g_state.seed_job, 0);
-	assert(g_state.storage.tree->try_remove(ctx_t) == &g_state.seed_job);
+	// Seed two joblets in leaf 0, remove one with ctx_prod so it keeps a leaf-0 slot in its
+	// release cache, and remove the other with ctx_t so deferred clear leaves a stale bit on
+	// subtree 0.
+	(void)g_state.storage.tree->add(ctx_t, g_state.seed_job, 0U);
+	(void)g_state.storage.tree->add(ctx_t, g_state.seed_job_2, 0U);
+	const joblet::joblet_t* removed_seed_prod = g_state.storage.tree->try_remove(ctx_prod);
+	const joblet::joblet_t* removed_seed_t = g_state.storage.tree->try_remove(ctx_t);
+	assert(removed_seed_prod != nullptr);
+	assert(removed_seed_t != nullptr);
+	assert(removed_seed_prod != removed_seed_t);
+	(void)removed_seed_prod;
+	(void)removed_seed_t;
 
 	// Worker W is already asleep on subtree 1.
 	g_state.storage.tree->announce_idle(ctx_w);
