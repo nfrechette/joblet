@@ -22,7 +22,21 @@ file(GLOB_RECURSE ALL_MAIN_SOURCE_FILES LIST_DIRECTORIES false
 
 create_source_groups("${ALL_MAIN_SOURCE_FILES}" ${PROJECT_SOURCE_DIR})
 
-add_executable(${PROJECT_NAME} ${ALL_TEST_SOURCE_FILES} ${ALL_MAIN_SOURCE_FILES})
+# Compile the Catch2 runner entry point once and link it into the primary suite and every variant.
+# main.cpp includes only Catch2 and reads no joblet header or JOBLET_TEST_* macro.
+set(UNIT_TESTS_MAIN_TARGET "${PROJECT_NAME}_main")
+add_library(${UNIT_TESTS_MAIN_TARGET} OBJECT ${ALL_MAIN_SOURCE_FILES})
+setup_default_compiler_flags(${UNIT_TESTS_MAIN_TARGET})
+target_compile_features(${UNIT_TESTS_MAIN_TARGET} PRIVATE cxx_std_20)
+
+if(MSVC)
+	if(CPU_INSTRUCTION_SET MATCHES "arm64" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		# Exceptions are not enabled by default for ARM targets and clang-cl, enable them
+		target_compile_options(${UNIT_TESTS_MAIN_TARGET} PRIVATE /EHsc)
+	endif()
+endif()
+
+add_executable(${PROJECT_NAME} ${ALL_TEST_SOURCE_FILES} $<TARGET_OBJECTS:${UNIT_TESTS_MAIN_TARGET}>)
 
 if(TARGET joblet::dispatch)
 	target_sources(${PROJECT_NAME} PRIVATE "${DISPATCH_TEST_SOURCE_FILE}")
@@ -62,7 +76,7 @@ function(add_joblet_test_variant _variant_name)
 	set(_variant_target "${PROJECT_NAME}_${_variant_name}")
 
 	add_executable(${_variant_target}
-		${ALL_TEST_SOURCE_FILES} ${ALL_MAIN_SOURCE_FILES})
+		${ALL_TEST_SOURCE_FILES} $<TARGET_OBJECTS:${UNIT_TESTS_MAIN_TARGET}>)
 
 	# The library is header only, so this link brings the include path and nothing else. The variant
 	# compiles the tree into its own translation units. The settings are part of the type of the tree,

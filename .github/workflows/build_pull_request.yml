@@ -62,34 +62,25 @@ jobs:
 
   linux-resolute-arm64:
     runs-on: ubuntu-24.04-arm
+    # Split Debug and Release across separate runners: a second build on the same ubuntu-24.04-arm
+    # VM exhausts its burst budget and slows Release from ~5 min to 25-40 min.
     strategy:
       matrix:
         compiler: [gcc14, gcc15, clang22, clang23]
+        build_config: [Debug, Release]
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
       - name: Checkout Catch2 submodule
         run: git submodule update --init external/catch2
-      - name: Building (debug-arm64)
+      - name: Building (${{ matrix.build_config }}-arm64)
         uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
         with:
-          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu arm64 -build'
-      - name: Running unit tests (debug-arm64)
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu arm64 -build'
+      - name: Running unit tests (${{ matrix.build_config }}-arm64)
         uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
         with:
-          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Debug -cpu arm64 -unit_test'
-      - name: Clean
-        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
-        with:
-          args: 'python3 make.py -ci -clean_only'
-      - name: Building (release-arm64)
-        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
-        with:
-          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -build'
-      - name: Running unit tests (release-arm64)
-        uses: docker://ghcr.io/nfrechette/toolchain-arm64-resolute:v1
-        with:
-          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu arm64 -unit_test'
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu arm64 -unit_test'
 
   linux-sanitizers:
     runs-on: ubuntu-latest
