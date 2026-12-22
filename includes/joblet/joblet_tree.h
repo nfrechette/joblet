@@ -804,14 +804,14 @@ namespace joblet
 #endif
 
 		// Free-entry reservation, allocation, and borrow helpers.
-		// try_allocate_entry* and try_borrow_free_entry are force-inlined so callers keep no extra frame.
+		// try_allocate_entry*, try_borrow_free_entry, and try_reserve_free_entries* are force-inlined so callers keep lean frames and tail jumps.
 		JOBLET_IMPL_INLINE void clear_free_leaf_mask(subtree_t& subtree, const leaf_t& leaf_node, uint64_t leaf_node_bit_within_subtree);
 		JOBLET_IMPL_INLINE void publish_free_leaf(subtree_t& subtree, uint32_t subtree_index, uint64_t leaf_node_bit_within_subtree);
 		JOBLET_IMPL_INLINE void clear_free_subtree_mask(uint32_t subtree_index)
 			requires (!joblet_impl::k_is_single_subtree<settings_t>);
 		JOBLET_IMPL_INLINE bool try_reserve_free_entry(leaf_t& leaf_node, uint64_t joblet_lane_mask, uint32_t& out_joblet_index_within_leaf);
-		inline uint64_t try_reserve_free_entries(leaf_t& leaf_node, uint64_t joblet_lane_mask, uint32_t num_wanted);
-		JOBLET_IMPL_INLINE uint64_t try_reserve_free_entries_by_scan(uint32_t subtree_index, uint32_t leaf_lane, uint64_t joblet_lane_mask, uint32_t num_wanted, uint64_t& tried_leaf_node_mask, uint32_t& out_leaf_node_index);
+		JOBLET_FORCE_INLINE uint64_t try_reserve_free_entries(leaf_t& leaf_node, uint64_t joblet_lane_mask, uint32_t num_wanted);
+		JOBLET_FORCE_INLINE uint64_t try_reserve_free_entries_by_scan(uint32_t subtree_index, uint32_t leaf_lane, uint64_t joblet_lane_mask, uint32_t num_wanted, uint64_t& tried_leaf_node_mask, uint32_t& out_leaf_node_index);
 		JOBLET_FORCE_INLINE bool try_allocate_entry_by_scan(uint32_t subtree_index, uint32_t leaf_lane, uint64_t joblet_lane_mask, uint64_t tried_leaf_node_mask, uint32_t& out_joblet_index);
 		JOBLET_FORCE_INLINE bool try_allocate_entry(uint32_t subtree_index, uint32_t allocation_hint, uint32_t& out_joblet_index);
 		JOBLET_FORCE_INLINE uint32_t try_borrow_free_entry(uint32_t subtree_index, uint32_t allocation_hint)

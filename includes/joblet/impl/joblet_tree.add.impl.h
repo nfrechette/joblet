@@ -191,7 +191,7 @@ namespace joblet
 	// Does not clear free_leaf_mask when it empties the leaf; callers clear it when a leaf returns 0.
 	// See docs/details/reservation_memory_order.md.
 	template<uint32_t num_priorities, class settings_t>
-	inline uint64_t joblet_tree_t<num_priorities, settings_t>::try_reserve_free_entries(leaf_t& leaf_node, uint64_t joblet_lane_mask, uint32_t num_wanted)
+	JOBLET_FORCE_INLINE uint64_t joblet_tree_t<num_priorities, settings_t>::try_reserve_free_entries(leaf_t& leaf_node, uint64_t joblet_lane_mask, uint32_t num_wanted)
 	{
 		uint64_t free_joblet_mask = leaf_node.free_joblet_mask.load(std::memory_order_acquire);
 		uint64_t reserved_mask = 0;
@@ -264,7 +264,7 @@ namespace joblet
 	// Scans a subtree's free_leaf_mask for a run of up to num_wanted free entries in one leaf.
 	// Updates tried_leaf_node_mask in place so a batch loop does not revisit full leaves.
 	template<uint32_t num_priorities, class settings_t>
-	JOBLET_IMPL_INLINE uint64_t joblet_tree_t<num_priorities, settings_t>::try_reserve_free_entries_by_scan(uint32_t subtree_index, uint32_t leaf_lane, uint64_t joblet_lane_mask, uint32_t num_wanted, uint64_t& tried_leaf_node_mask, uint32_t& out_leaf_node_index)
+	JOBLET_FORCE_INLINE uint64_t joblet_tree_t<num_priorities, settings_t>::try_reserve_free_entries_by_scan(uint32_t subtree_index, uint32_t leaf_lane, uint64_t joblet_lane_mask, uint32_t num_wanted, uint64_t& tried_leaf_node_mask, uint32_t& out_leaf_node_index)
 	{
 		subtree_t& subtree = get_subtree(subtree_index);
 
