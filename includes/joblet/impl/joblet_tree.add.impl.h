@@ -444,7 +444,7 @@ namespace joblet
 	// holds a leaf of our own subtree. Costs no atomics and runs ahead of has_spilled_work()
 	// because it takes no new entries from the tree. See docs/details/free_entry_cache.md.
 	template<uint32_t num_priorities, class settings_t>
-	JOBLET_IMPL_INLINE bool joblet_tree_t<num_priorities, settings_t>::try_take_release_cache_entry(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
+	JOBLET_FORCE_INLINE bool joblet_tree_t<num_priorities, settings_t>::try_take_release_cache_entry(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
 		requires (settings_t::k_free_entry_release_cache)
 	{
 		JOBLET_ASSERT(context.m_cached_entry_mask == 0, "cached entry mask must be empty before refill");
@@ -488,7 +488,7 @@ namespace joblet
 	// one entry. Takes a bounded run instead of a full leaf so it avoids clear_free_leaf_mask
 	// on every refill. See docs/details/free_entry_cache.md.
 	template<uint32_t num_priorities, class settings_t>
-	JOBLET_IMPL_INLINE bool joblet_tree_t<num_priorities, settings_t>::try_refill_free_entry_cache(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
+	JOBLET_FORCE_INLINE bool joblet_tree_t<num_priorities, settings_t>::try_refill_free_entry_cache(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
 	{
 		JOBLET_ASSERT(context.m_cached_entry_mask == 0, "cached entry mask must be empty before refill");
 

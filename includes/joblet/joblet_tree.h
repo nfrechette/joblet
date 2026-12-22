@@ -819,9 +819,10 @@ namespace joblet
 
 		// Free-entry cache helpers (see docs/details/free_entry_cache.md).
 		// release_entry_run is force-inlined so finish_removal_slow stays free of nested calls.
-		JOBLET_IMPL_INLINE bool try_take_release_cache_entry(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
+		// The cache take and refill helpers are force-inlined into add_with_empty_cache.
+		JOBLET_FORCE_INLINE bool try_take_release_cache_entry(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index)
 			requires (settings_t::k_free_entry_release_cache);
-		JOBLET_IMPL_INLINE bool try_refill_free_entry_cache(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index);
+		JOBLET_FORCE_INLINE bool try_refill_free_entry_cache(thread_context_t& context, uint32_t subtree_index, uint32_t& out_joblet_index);
 		JOBLET_FORCE_INLINE void release_entry_run(leaf_t* leaf_node, uint64_t entry_mask);
 		JOBLET_IMPL_INLINE uint32_t leaf_node_index_of(const leaf_t* leaf_node) const;
 		void flush_free_entry_cache(thread_context_t& context);
@@ -883,7 +884,8 @@ namespace joblet
 		JOBLET_FORCE_INLINE joblet_handle_t pop_claimed_spilled_joblet(subtree_t& subtree, uint32_t subtree_index, uint32_t priority, uint32_t& out_priority);
 		JOBLET_IMPL_INLINE joblet_handle_t try_pop_spilled_joblet(uint32_t subtree_index, uint32_t& out_priority);
 		JOBLET_IMPL_INLINE joblet_handle_t try_pop_spilled_joblet_anywhere(uint32_t subtree_index, uint32_t& out_priority);
-		JOBLET_IMPL_INLINE uint32_t try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet);
+		// Force-inlined into evict_or_spill_joblet, its only caller.
+		JOBLET_FORCE_INLINE uint32_t try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet);
 		add_result_t evict_or_spill_joblet(joblet_arg_t joblet, uint32_t priority, uint32_t subtree_index);
 		JOBLET_IMPL_INLINE bool try_give_entry_to_spilled_joblet(uint32_t subtree_index, uint32_t entry_index);
 		joblet_handle_t try_remove_spilled_joblet(uint32_t subtree_index);
