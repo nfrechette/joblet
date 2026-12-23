@@ -50,6 +50,15 @@
 	#define JOBLET_IMPL_INLINE inline
 #endif
 
+// Inlining try_reserve_joblet_at_priority into evict_or_spill_joblet increases Retire Queue
+// stalls on x64 (Zen+) and regresses contended eviction by 4% to 7%. Keep it out of line on
+// x64, and force-inline it elsewhere (arm64 M1 showed no regression).
+#if defined(_M_X64) || defined(__x86_64__)
+	#define JOBLET_IMPL_RESERVE_JOBLET_INLINE JOBLET_IMPL_INLINE
+#else
+	#define JOBLET_IMPL_RESERVE_JOBLET_INLINE JOBLET_FORCE_INLINE
+#endif
+
 namespace joblet
 {
 	/// Bitmask returned by both add overloads when k_idle_wake is true.
@@ -884,8 +893,8 @@ namespace joblet
 		JOBLET_FORCE_INLINE joblet_handle_t pop_claimed_spilled_joblet(subtree_t& subtree, uint32_t subtree_index, uint32_t priority, uint32_t& out_priority);
 		JOBLET_IMPL_INLINE joblet_handle_t try_pop_spilled_joblet(uint32_t subtree_index, uint32_t& out_priority);
 		JOBLET_IMPL_INLINE joblet_handle_t try_pop_spilled_joblet_anywhere(uint32_t subtree_index, uint32_t& out_priority);
-		// Force-inlined into evict_or_spill_joblet, its only caller.
-		JOBLET_FORCE_INLINE uint32_t try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet);
+		// Force-inlined into evict_or_spill_joblet outside x64; kept out of line on x64.
+		JOBLET_IMPL_RESERVE_JOBLET_INLINE uint32_t try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet);
 		add_result_t evict_or_spill_joblet(joblet_arg_t joblet, uint32_t priority, uint32_t subtree_index);
 		JOBLET_IMPL_INLINE bool try_give_entry_to_spilled_joblet(uint32_t subtree_index, uint32_t entry_index);
 		joblet_handle_t try_remove_spilled_joblet(uint32_t subtree_index);
@@ -1045,6 +1054,7 @@ namespace joblet
 #undef JOBLET_IMPL_DESCENT_TARGET_UNPACK_SUBTREE
 #undef JOBLET_IMPL_DESCENT_TARGET_SUBTREE
 #undef JOBLET_IMPL_COUNT_CASCADE
+#undef JOBLET_IMPL_RESERVE_JOBLET_INLINE
 #undef JOBLET_IMPL_INLINE
 
 /// Declares extern template instantiations for a 1-priority or 2-priority tree and its thread context.
