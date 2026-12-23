@@ -509,7 +509,7 @@ namespace joblet
 	// or k_invalid_entry_index if none exists. Keeps the free bit clear so the caller can reuse
 	// the slot directly. Reads subtree.pending_work_mask directly and does not touch the root mask.
 	template<uint32_t num_priorities, class settings_t>
-	JOBLET_IMPL_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet)
+	JOBLET_IMPL_RESERVE_JOBLET_INLINE uint32_t joblet_tree_t<num_priorities, settings_t>::try_reserve_joblet_at_priority(uint32_t priority, uint32_t subtree_index, joblet_handle_t& out_joblet)
 	{
 		JOBLET_ASSERT(subtree_index < m_num_subtrees, "subtree_index out of range");
 
