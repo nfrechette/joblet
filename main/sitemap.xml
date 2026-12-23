@@ -2,386 +2,386 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://nfrechette.github.io/joblet/main/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmark/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmark_m1_max/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmark_zen_plus/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/getting_started/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/integration/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/prior_art/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_boost_context/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_config/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_dispatch/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_priority/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_thread_context/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_tree/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_tree_settings/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_tree_stats/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_utils/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/api/joblet_version/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/calibration/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/fairness/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/fork_join/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/latency/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/one_operation/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/priorities/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/publish_groups/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/scaling/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/starvation/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/steal_policy/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/task_graph/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/topology/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/benchmarks/wide_graph/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/batch_add/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/boost/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/bulk_steal/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/cache_line_padding/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/descent_and_tail_calls/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/descent_bias/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/entry_point_inlining/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/free_entry_cache/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/free_mask_invariant/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/idle_subtree_mask/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/joblet_tags/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/masked_removal/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/miss_and_parking_guarantee/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/multi_domain_tree/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/object_model_and_registration/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/reservation_memory_order/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/single_subtree_tree/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/spill_list/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/starved_removal/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/steal_order_policies/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/template_parameters/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/details/work_mask_invariant/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/adaptive_deferred_clear/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/avoid_leaf_atomic_serialization/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/boost_entries_before_spill/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/bulk_steal_tuning_variants/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/byte_per_entry_leaf/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/caller_priority_order_guard/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/colocate_leaf_entries/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/defer_add_publication/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/defer_work_mask_clear_variants/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/drop_leaf_level/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/hoist_descent_mask_loads/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/leaf_lane_stepping_variants/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/lock_bts_btr_reservation/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/m1_chase_5_to_7_threads/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/merge_leaf_masks_128bit/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/musttail_attribute/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/owner_only_root_bit_clear/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/pack_leaf_entry_bitfields/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/per_priority_branches_root_line/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/per_sleeper_idle_mask/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/prefetch_entry_line_from_bias/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/priority_loop_bit_scan/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/priority_mask_skip_tiers/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/relaxed_priority_walk_fence/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/remove_spilled_work_gate/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/replace_boost_with_starved_removal/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/round_barrier_m1_parking/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/shared_subtree_per_cluster/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/shorter_removal_tail/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/single_priority_root_scan/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/spread_joblet_entries/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/steal_policy_rejected_variants/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/thief_leaves_last_joblet/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/tick_phase_helper_and_layouts/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/two_step_removal/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/unified_free_cache_publish/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/void_pointers_and_growable_tree/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/win64_descent_calling_convention/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/win64_register_pressure/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
     <url>
          <loc>https://nfrechette.github.io/joblet/main/graveyard/zen_stencil_counters/</loc>
-         <lastmod>2026-12-22</lastmod>
+         <lastmod>2026-12-23</lastmod>
     </url>
 </urlset>
